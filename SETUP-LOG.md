@@ -54,5 +54,12 @@ and the i3 config backup. Times are local (EST).
 - TODO: if you want tap-to-click or natural scrolling, add
   `system/etc/X11/xorg.conf.d/30-touchpad.conf` (see README).
 
-### 6. Made this repo (Dec 20)
+### 6. Ctrl+Backspace = delete word (Dec 20)
+- In xterm, Ctrl+Backspace sends the same code as plain Backspace, so it only deleted one character.
+- `.Xresources`: an XTerm translation maps Ctrl+Backspace to `^W` (0x17).
+- `alacritty.toml`: a `[keyboard]` binding does the same.
+- `^W` deletes the previous word in bash, vim insert mode and Claude Code.
+- Applies to **new** xterm windows (i3 runs `xrdb -merge ~/.Xresources` at login).
+
+### 7. Made this repo (Dec 20)
 - `~/dotfiles`: configs, package list, services list, `install.sh`, this log.

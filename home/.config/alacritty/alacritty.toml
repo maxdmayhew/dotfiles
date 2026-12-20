@@ -31,3 +31,9 @@ blue    = "#6aa2e0"
 magenta = "#b59ae0"
 cyan    = "#7ccfd9"
 white   = "#ffffff"
+
+# Ctrl+Backspace deletes the previous word (sends ^W)
+[keyboard]
+bindings = [
+  { key = "Back", mods = "Control", chars = "\u0017" },
+]

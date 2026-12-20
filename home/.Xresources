@@ -20,3 +20,7 @@ XTerm*internalBorder: 6
 *color13: #b59ae0
 *color14: #7ccfd9
 *color15: #ffffff
+
+! Ctrl+Backspace deletes the previous word (sends ^W)
+XTerm*VT100.translations: #override \n\
+    Ctrl <Key>BackSpace: string(0x17)
