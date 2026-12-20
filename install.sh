@@ -8,7 +8,7 @@
 #
 # Flags:
 #   --no-packages   skip pacman install
-#   --no-services   skip enabling systemd units
+#   --no-services   skip enabling systemd units and copying system/ into /etc
 #   --no-claude     skip installing Claude Code
 #   --links-only    same as all three of the above
 set -euo pipefail
@@ -70,6 +70,16 @@ if (( DO_SVCS )); then
     sudo ufw default allow outgoing >/dev/null
     sudo ufw --force enable >/dev/null && echo "  ufw on"
   fi
+fi
+
+# 3b. system config files (system/etc/... -> /etc/...) -------------------------
+if (( DO_SVCS )) && [[ -d "$DOT/system" ]]; then
+  say "Copying system config files into /etc"
+  cd "$DOT/system"
+  while IFS= read -r -d '' f; do
+    sudo install -Dm644 "$f" "/${f#./}" && echo "  installed /${f#./}"
+  done < <(find . -type f -print0)
+  cd - >/dev/null
 fi
 
 # 4. Claude Code --------------------------------------------------------------

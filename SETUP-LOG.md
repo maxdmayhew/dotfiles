@@ -73,3 +73,9 @@ and the i3 config backup. Times are local (EST).
 ### 9. Smaller terminal font (Dec 20)
 - Terminal text was too large; Alacritty `size` 9.5 → 7, XTerm `faceSize` 9 → 7.
 - Alacritty picks this up live; XTerm needs `xrdb -merge ~/.Xresources` (or a re-login) and a new window.
+
+### 10. Screen tearing when scrolling in Firefox (Dec 20)
+- Graphics drivers checked and fine: Intel integrated graphics, `modesetting` X driver, Mesa `iris`, hardware accelerated. picom was already running with `vsync = true`.
+- Fix: turn on the X server's `TearFree` option in `/etc/X11/xorg.conf.d/20-modesetting.conf` (kept in this repo under `system/`).
+- `install.sh` now copies everything under `system/` into `/etc` (needs sudo; skipped with `--no-services`).
+- Takes effect after restarting X (log out and back in, or reboot).
