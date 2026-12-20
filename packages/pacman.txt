@@ -1,0 +1,81 @@
+# One package per line. Comments/blank lines ignored. Installed with --needed.
+
+# --- base system (archinstall already does most of this) ---
+base
+base-devel
+linux
+linux-firmware
+intel-ucode
+sudo
+efibootmgr
+zram-generator
+mkinitcpio
+
+# --- networking / bluetooth / power / firewall ---
+networkmanager
+network-manager-applet
+wpa_supplicant
+bluez
+bluez-utils
+power-profiles-daemon
+ufw
+
+# --- audio ---
+pipewire
+pipewire-alsa
+pipewire-jack
+pipewire-pulse
+wireplumber
+gst-plugin-pipewire
+libpulse
+sof-firmware
+
+# --- graphics (Intel; AMD/nouveau kept so the list works on other laptops) ---
+mesa
+intel-media-driver
+libva-intel-driver
+vpl-gpu-rt
+libvpl
+vulkan-intel
+vulkan-radeon
+vulkan-nouveau
+xf86-video-amdgpu
+xf86-video-ati
+xf86-video-nouveau
+
+# --- X11 + i3 desktop ---
+xorg-server
+xorg-xinit
+xorg-xrdb
+i3-wm
+i3status
+i3blocks
+i3lock
+xss-lock
+dmenu
+xterm
+
+# --- theme pieces the i3 config expects ---
+alacritty
+picom
+feh
+ttf-dejavu
+noto-fonts
+adwaita-fonts
+
+# --- clipboard ---
+xclip
+wl-clipboard
+
+# --- everyday tools ---
+git
+curl
+wget
+vim
+nano
+htop
+fastfetch
+openssh
+smartmontools
+xdg-utils
+firefox

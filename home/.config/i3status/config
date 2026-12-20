@@ -1,0 +1,54 @@
+general {
+        colors = true
+        color_good = "#6ad04a"
+        color_degraded = "#e5c07b"
+        color_bad = "#e05252"
+        interval = 5
+        separator = "  "
+}
+
+order += "memory"
+order += "disk /home"
+order += "wireless _first_"
+order += "ethernet _first_"
+order += "volume master"
+order += "load"
+order += "battery all"
+order += "tztime local"
+
+memory {
+        format = "MEM %used"
+        threshold_degraded = "1G"
+        format_degraded = "MEM %available left"
+}
+disk "/home" {
+        format = "HOME %avail"
+}
+wireless _first_ {
+        format_up = "W %ip"
+        format_down = ""
+}
+ethernet _first_ {
+        format_up = "E %ip"
+        format_down = ""
+}
+volume master {
+        format = "VOL %volume"
+        format_muted = "VOL muted"
+        device = "default"
+}
+load {
+        format = "LOAD %1min"
+        max_threshold = 4
+}
+battery all {
+        format = "%status %percentage %remaining"
+        status_chr = "CHR"
+        status_bat = "BAT"
+        status_full = "FULL"
+        low_threshold = 15
+        integer_battery_capacity = true
+}
+tztime local {
+        format = "%d-%m-%Y %H:%M:%S"
+}

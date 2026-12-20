@@ -1,0 +1,58 @@
+# Setup log
+
+## Laptop: Arch Linux + i3, Dec 19–20 2026
+
+Rebuilt from `/var/log/pacman.log`, `~/.bash_history`, file timestamps,
+and the i3 config backup. Times are local (EST).
+
+### 1. Base install via archinstall (Dec 19, ~22:20)
+- Kernel `linux` + `intel-ucode`, `linux-firmware`, `sudo`, `efibootmgr`, `zram-generator`
+- Networking: `networkmanager`, `wpa_supplicant`, `network-manager-applet`
+- Bluetooth: `bluez`, `bluez-utils`
+- Audio: `pipewire` (+ alsa/jack/pulse), `wireplumber`, `sof-firmware`
+- Power: `power-profiles-daemon`. Firewall: `ufw`
+- Graphics: mesa + Intel/AMD/nouveau drivers and Vulkan (archinstall's "all open-source" profile)
+- Desktop: `i3-wm`, `i3status`, `i3blocks`, `i3lock`, `xss-lock`, `dmenu`, `xterm`, `xorg-server`, `xorg-xinit`
+- Login screen: both `lightdm` and `cosmic-greeter` are installed; **`cosmic-greeter` is the one enabled**
+- Tools: `vim`, `nano`, `htop`, `wget`, `openssh`, `smartmontools`, `xdg-utils`, `noto-fonts`
+- Enabled services: NetworkManager, bluetooth, power-profiles-daemon, ufw, fstrim.timer, systemd-timesyncd
+- Keyboard: `/etc/X11/xorg.conf.d/00-keyboard.conf` (US layout, written by `localectl`)
+
+### 2. First boot (Dec 19, 23:29)
+- `sudo pacman -Syu firefox`
+
+### 3. Getting Claude Code running (Dec 20, 02:10–02:20)
+- `pacman -S wl-clipboard`: Wayland clipboard tool, which doesn't help on X11
+- `pacman -S xclip`: the X11 clipboard tool you actually need under i3
+- `pacman -S neofetch` failed because it's no longer in the Arch repos. Use `fastfetch`
+- `pacman -Syu curl git base-devel`
+- Installed Claude Code: `curl -fsSL https://claude.ai/install.sh | bash`
+- Added `export PATH="$HOME/.local/bin:$PATH"` to `~/.bashrc`. The first attempt
+  had a quoting typo and was fixed in vim
+
+### 4. i3 theming with Claude (Dec 20, 02:24–02:26)
+- Backed up the original config to `~/.config/i3/config.bak-2026-12-20`
+- `~/.config/i3/config`:
+  - Font: DejaVu Sans Mono / Adwaita Mono 9
+  - Palette: dark grey `#1c1c1c`, blue accent `#4a86c8`, orange `#e6762c`
+  - Gaps (inner 10 / outer 2), 2px borders, no title bars
+  - Autostart: `picom` (compositor), `feh` (wallpaper), `xrdb` (terminal colors)
+  - `$mod+Return` opens alacritty, or xterm if it's missing
+  - Themed dmenu on `$mod+d`
+  - Bar at the bottom, matching colors
+- New files: `~/.config/i3/wallpaper.png`, `~/.config/i3status/config`,
+  `~/.config/alacritty/alacritty.toml`, `~/.config/picom/picom.conf`,
+  `~/.Xresources` (xterm colors)
+- **Gap:** `alacritty`, `picom`, `feh` and `ttf-dejavu` were never installed, so the
+  wallpaper, transparency and alacritty didn't work yet. They're now in
+  `packages/pacman.txt`, so running `install.sh` fixes it.
+
+### 5. Touchpad (Dec 20)
+- Checked: **no touchpad config was changed.** There's no libinput or xorg touchpad
+  file and no xinput commands. Any difference in behavior came from X/i3
+  restarting with libinput defaults.
+- TODO: if you want tap-to-click or natural scrolling, add
+  `system/etc/X11/xorg.conf.d/30-touchpad.conf` (see README).
+
+### 6. Made this repo (Dec 20)
+- `~/dotfiles`: configs, package list, services list, `install.sh`, this log.

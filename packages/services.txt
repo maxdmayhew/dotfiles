@@ -1,0 +1,6 @@
+# systemd units to enable (system-wide)
+NetworkManager.service
+bluetooth.service
+power-profiles-daemon.service
+ufw.service
+fstrim.timer

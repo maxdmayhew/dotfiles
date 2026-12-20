@@ -1,0 +1,22 @@
+XTerm*faceName: DejaVu Sans Mono
+XTerm*faceSize: 9
+XTerm*internalBorder: 6
+*background: #1c1c1c
+*foreground: #d3d3d3
+*cursorColor: #e6762c
+*color0: #2b2b2b
+*color1: #e05252
+*color2: #6ad04a
+*color3: #e5c07b
+*color4: #4a86c8
+*color5: #9a7ecc
+*color6: #56b6c2
+*color7: #d3d3d3
+*color8: #555555
+*color9: #ff6b6b
+*color10: #8ae66a
+*color11: #f0d08f
+*color12: #6aa2e0
+*color13: #b59ae0
+*color14: #7ccfd9
+*color15: #ffffff
