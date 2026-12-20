@@ -69,3 +69,7 @@ and the i3 config backup. Times are local (EST).
 - Now in the i3 config: `exec_always --no-startup-id setxkbmap -option ctrl:nocaps`.
 - System-wide alternative (also covers the login screen, needs sudo):
   `sudo localectl set-x11-keymap us pc105+inet "" ctrl:nocaps,terminate:ctrl_alt_bksp`
+
+### 9. Smaller terminal font (Dec 20)
+- Terminal text was too large; Alacritty `size` 9.5 → 8, XTerm `faceSize` 9 → 8.
+- Alacritty picks this up live; XTerm needs `xrdb -merge ~/.Xresources` (or a re-login) and a new window.

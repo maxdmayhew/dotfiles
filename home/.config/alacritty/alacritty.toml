@@ -3,7 +3,7 @@ padding = { x = 8, y = 6 }
 
 [font]
 normal = { family = "DejaVu Sans Mono" }
-size = 9.5
+size = 8
 
 [colors.primary]
 background = "#1c1c1c"
