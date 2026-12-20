@@ -63,3 +63,9 @@ and the i3 config backup. Times are local (EST).
 
 ### 7. Made this repo (Dec 20)
 - `~/dotfiles`: configs, package list, services list, `install.sh`, this log.
+
+### 8. Caps Lock = Ctrl (Dec 20)
+- First done with a one-off `setxkbmap -option ctrl:nocaps`, which only lasts for the current X session, so it was gone after a restart.
+- Now in the i3 config: `exec_always --no-startup-id setxkbmap -option ctrl:nocaps`.
+- System-wide alternative (also covers the login screen, needs sudo):
+  `sudo localectl set-x11-keymap us pc105+inet "" ctrl:nocaps,terminate:ctrl_alt_bksp`

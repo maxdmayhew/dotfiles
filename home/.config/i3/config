@@ -214,6 +214,9 @@ exec --no-startup-id picom -b
 exec_always --no-startup-id feh --no-fehbg --bg-fill ~/.config/i3/wallpaper.png
 exec --no-startup-id xrdb -merge ~/.Xresources
 
+# Caps Lock acts as Ctrl (re-applied on i3 restart too)
+exec_always --no-startup-id setxkbmap -option ctrl:nocaps
+
 # dmenu themed to match
 bindsym $mod+d exec --no-startup-id dmenu_run -fn 'DejaVu Sans Mono-10' -nb '#1c1c1c' -nf '#d3d3d3' -sb '#4a86c8' -sf '#ffffff'
 
