@@ -71,5 +71,5 @@ and the i3 config backup. Times are local (EST).
   `sudo localectl set-x11-keymap us pc105+inet "" ctrl:nocaps,terminate:ctrl_alt_bksp`
 
 ### 9. Smaller terminal font (Dec 20)
-- Terminal text was too large; Alacritty `size` 9.5 → 8, XTerm `faceSize` 9 → 8.
+- Terminal text was too large; Alacritty `size` 9.5 → 7, XTerm `faceSize` 9 → 7.
 - Alacritty picks this up live; XTerm needs `xrdb -merge ~/.Xresources` (or a re-login) and a new window.
