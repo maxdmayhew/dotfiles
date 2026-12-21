@@ -128,3 +128,8 @@ and the i3 config backup. Times are local (EST).
 - `$mod+d` opens `rofi -show drun`: a centered, rounded launcher with app icons and fuzzy search, styled like Hyprland's default launcher (wofi, which is Wayland-only so it can't run under i3). Colors match the i3 theme; config in `home/.config/rofi/config.rasi`.
 - Inside rofi, `Ctrl+Tab` switches between apps, commands (`run`) and open windows.
 - Falls back to the old themed dmenu if rofi isn't installed. Added `rofi` to `packages/pacman.txt`.
+
+### 21. System menu on Super+Space (Dec 21)
+- `home/.local/bin/sysmenu`: a nested rofi menu, modeled on Omarchy's. Main menu: Apps, Capture (region / full / window screenshots to `~/Pictures/Screenshots` + clipboard), Toggle (Wi-Fi, Bluetooth, mute), Setup (Wi-Fi, Bluetooth, audio, edit i3/alacritty/rofi/zsh configs, dotfiles in VS Code), Install / Remove a package, Update (system or `install.sh`), About (fastfetch), System (lock, suspend, log out, reboot, shut down; the last three ask first).
+- Esc in a submenu goes back to the main menu. Bound to `Mod4+space` (Super) in the i3 config, since `$mod` is Alt.
+- Added `maim` and `xdotool` (screenshots) and `dunst` (notifications) to `packages/pacman.txt`.

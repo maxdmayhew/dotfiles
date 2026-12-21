@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# sysmenu: a nested system menu on Super+Space (rofi), in the spirit of Omarchy's.
+# Each menu is a list; picking an item opens a submenu or runs a command.
+# Esc in a submenu goes back to the main menu; Esc in the main menu closes it.
+set -u
+
+TERM_CMD="alacritty"
+SHOTS="$HOME/Pictures/Screenshots"
+DOT="$HOME/code/dotfiles"
+
+# --- helpers -----------------------------------------------------------------
+# menu "Prompt" "icon|Label" ...  -> prints the chosen Label (empty on Esc)
+menu() {
+  local prompt=$1; shift
+  local item n=$#
+  for item in "$@"; do
+    printf '%s\0icon\x1f%s\n' "${item#*|}" "${item%%|*}"
+  done | rofi -dmenu -i -show-icons -p "$prompt" -no-custom \
+      -theme-str "window { width: 380px; } listview { lines: $n; } entry { placeholder: \"\"; }"
+}
+
+# ask "Question?"  -> 0 if Yes
+ask() { [[ $(menu "$1" "dialog-ok|Yes" "dialog-cancel|No") == Yes ]]; }
+
+# run a command in a terminal and keep it open until a key is pressed
+term() {
+  "$TERM_CMD" --title "sysmenu" -e bash -c "$1; echo; read -rsn1 -p 'Done. Press any key to close.'" &
+}
+
+notify() { command -v notify-send >/dev/null && notify-send -a sysmenu "$@"; }
+
+need() {  # need <command> <package>
+  command -v "$1" >/dev/null && return 0
+  notify "Missing $2" "Install it with: sudo pacman -S $2"
+  return 1
+}
+
+# --- submenus ----------------------------------------------------------------
+capture() {
+  need maim maim || return
+  mkdir -p "$SHOTS"
+  local f="$SHOTS/$(date +%F_%H-%M-%S).png"
+  case $(menu "Capture" "edit-select|Region" "video-display|Full screen" "window|Active window") in
+    Region)        sleep 0.2; maim -s "$f" ;;
+    "Full screen") sleep 0.3; maim "$f" ;;
+    "Active window") need xdotool xdotool || return; sleep 0.3; maim -i "$(xdotool getactivewindow)" "$f" ;;
+    *) return 1 ;;
+  esac || return 0                                  # cancelled the region select
+  xclip -selection clipboard -t image/png -i "$f"
+  notify -i "$f" "Screenshot saved" "${f/#$HOME/~} (also copied to clipboard)"
+}
+
+toggle() {
+  local wifi bt mute
+  wifi=$(nmcli radio wifi)
+  bt=$(bluetoothctl show 2>/dev/null | awk '/Powered:/ {print $2}')
+  mute=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep -q MUTED && echo on || echo off)
+  case $(menu "Toggle" \
+      "network-wireless|Wi-Fi (now ${wifi})" \
+      "bluetooth|Bluetooth (now ${bt:-off})" \
+      "audio-volume-muted|Mute (now ${mute})") in
+    Wi-Fi*)     [[ $wifi == enabled ]] && nmcli radio wifi off || nmcli radio wifi on ;;
+    Bluetooth*) [[ $bt == yes ]] && bluetoothctl power off >/dev/null || bluetoothctl power on >/dev/null ;;
+    Mute*)      wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
+    *) return 1 ;;
+  esac
+}
+
+setup() {
+  case $(menu "Setup" \
+      "network-wireless|Wi-Fi" \
+      "bluetooth|Bluetooth" \
+      "multimedia-volume-control|Audio" \
+      "preferences-desktop|i3 config" \
+      "utilities-terminal|Terminal (alacritty)" \
+      "system-search|Launcher (rofi)" \
+      "text-x-script|Shell (zsh)" \
+      "folder-code|Dotfiles in VS Code") in
+    Wi-Fi)        term "nmtui" ;;
+    Bluetooth)    term "bluetoothctl" ;;
+    Audio)        term "wpctl status; echo; echo 'Set default output: wpctl set-default <id>'; exec bash" ;;
+    "i3 config")  term "\${EDITOR:-vim} ~/.config/i3/config && i3-msg reload >/dev/null" ;;
+    Terminal*)    term "\${EDITOR:-vim} ~/.config/alacritty/alacritty.toml" ;;
+    Launcher*)    term "\${EDITOR:-vim} ~/.config/rofi/config.rasi" ;;
+    Shell*)       term "\${EDITOR:-vim} ~/.zshrc" ;;
+    Dotfiles*)    code "$DOT" ;;
+    *) return 1 ;;
+  esac
+}
+
+install_pkg() {
+  local p
+  p=$(rofi -dmenu -p "Install package" -theme-str 'window { width: 380px; } listview { enabled: false; }' </dev/null)
+  [[ -n $p ]] || return 1
+  term "yay -S $(printf %q "$p") && echo && echo 'Add it to ~/code/dotfiles/packages/pacman.txt (or aur.txt) so new laptops get it.'"
+}
+
+remove_pkg() {
+  local p
+  p=$(pacman -Qqe | rofi -dmenu -i -p "Remove package" -no-custom -theme-str 'window { width: 380px; }')
+  [[ -n $p ]] || return 1
+  term "sudo pacman -Rns $(printf %q "$p") && echo && echo 'Remove it from ~/code/dotfiles/packages/*.txt too.'"
+}
+
+update() {
+  case $(menu "Update" "system-software-update|System packages" "folder-sync|Dotfiles (install.sh)") in
+    System*)   term "yay -Syu" ;;
+    Dotfiles*) term "$DOT/install.sh" ;;
+    *) return 1 ;;
+  esac
+}
+
+system_menu() {
+  case $(menu "System" "system-lock-screen|Lock" "system-suspend|Suspend" \
+      "system-log-out|Log out" "system-reboot|Reboot" "system-shutdown|Shut down") in
+    Lock)       loginctl lock-session ;;
+    Suspend)    systemctl suspend ;;
+    "Log out")  ask "Log out?"   && i3-msg exit >/dev/null ;;
+    Reboot)     ask "Reboot?"    && systemctl reboot ;;
+    "Shut down") ask "Shut down?" && systemctl poweroff ;;
+    *) return 1 ;;
+  esac
+}
+
+# --- main menu (submenus return 1 on Esc -> back here) -------------------------
+while :; do
+  case $(menu "Menu" \
+      "applications-all|Apps" \
+      "camera-photo|Capture" \
+      "preferences-system-network|Toggle" \
+      "preferences-system|Setup" \
+      "system-software-install|Install" \
+      "edit-delete|Remove" \
+      "system-software-update|Update" \
+      "help-about|About" \
+      "system-shutdown|System") in
+    Apps)    exec rofi -show drun ;;
+    Capture) capture     && exit ;;
+    Toggle)  toggle      && exit ;;
+    Setup)   setup       && exit ;;
+    Install) install_pkg && exit ;;
+    Remove)  remove_pkg  && exit ;;
+    Update)  update      && exit ;;
+    About)   term "fastfetch"; exit ;;
+    System)  system_menu && exit ;;
+    *) exit 0 ;;
+  esac
+done

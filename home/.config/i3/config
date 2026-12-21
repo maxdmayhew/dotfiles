@@ -218,6 +218,8 @@ exec --no-startup-id xrdb -merge ~/.Xresources
 # Caps Lock acts as Ctrl (re-applied on i3 restart too)
 exec_always --no-startup-id setxkbmap -option ctrl:nocaps
 
+# system menu (apps, screenshots, toggles, setup, install/remove, update, power): ~/.local/bin/sysmenu
+bindsym Mod4+space exec --no-startup-id ~/.local/bin/sysmenu
 # app launcher: rofi (wofi-style, ~/.config/rofi/config.rasi); themed dmenu if rofi isn't installed
 bindsym $mod+d exec --no-startup-id sh -c 'command -v rofi >/dev/null && exec rofi -show drun || exec dmenu_run -fn "DejaVu Sans Mono-10" -nb "#1c1c1c" -nf "#d3d3d3" -sb "#4a86c8" -sf "#ffffff"'
 
