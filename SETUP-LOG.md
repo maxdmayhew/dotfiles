@@ -191,3 +191,6 @@ and the i3 config backup. Times are local (EST).
 ### 32. Memory in polybar + btop (Dec 21)
 - New `memory` module next to CPU: memory in use, red above 85% (CPU does the same).
 - Clicking CPU or memory opens `btop` in a terminal (`home/.config/polybar/monitor.sh`), or htop if btop isn't installed. Added `btop` to `packages/pacman.txt`.
+
+### 33. Zed settings in the dotfiles (Dec 21)
+- `home/.config/zed/settings.json` is now tracked and linked, with the file explorer (project panel) docked on the left. Changes made in Zed's settings land here, so commit them to keep them.
