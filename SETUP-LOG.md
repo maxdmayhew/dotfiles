@@ -153,3 +153,8 @@ and the i3 config backup. Times are local (EST).
 - `home/.config/polybar/config.ini`, started by `launch.sh` from i3 (`exec_always`, so an i3 reload restarts it; one bar per monitor via `xrandr`). Top of the screen, `#161616` like the old bar, DejaVu Sans Mono Nerd Font.
 - Left: Arch logo (click = system menu, right click = app launcher), i3 workspaces (current one white with a blue underline). Center: clock, same format as before (`Mon Dec 21  2:35 PM`); click for the full date with seconds. Right: tray (nm-applet), Bluetooth (click toggles, right click opens `bluetoothctl`; shows the connected device), Wi-Fi signal (click opens `nmtui`), volume (scroll to change, click to mute), CPU, battery (red under 15%, green animation while charging).
 - Removed the old bar: the `bar {}` block, `~/.config/i3status/config`, and `i3status` / `i3blocks` from `packages/pacman.txt`. Added `polybar` and `xorg-xrandr`. The volume keys no longer need to poke i3status (polybar updates live).
+
+### 24. Gentler login lockout (Dec 21)
+- `system/etc/security/faillock.conf`: the account locks after **10** failed password attempts within 15 minutes (Arch default: 3), and the lock lasts **2 minutes** (default: 10). This applies to every password prompt: the lock screen, sudo and login.
+- Why: on Dec 21 two sudo prompts with no terminal (from a Claude session) plus one typo locked the account, so i3lock refused the correct password after resume and the only way back in was a reboot.
+- If it locks anyway: Ctrl+Alt+F2, log in, `faillock --user giz --reset`, then Ctrl+Alt+F1. Or just wait 2 minutes.
