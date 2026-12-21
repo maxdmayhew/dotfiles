@@ -170,3 +170,6 @@ and the i3 config backup. Times are local (EST).
 
 ### 27. Removed dmenu (Dec 21)
 - rofi does everything now: `$mod+d` runs `rofi -show drun` directly with no dmenu fallback, and `dmenu` is gone from `packages/pacman.txt`. On a machine that already has it: `sudo pacman -Rns dmenu`. (`rofi -dmenu` in the scripts is a rofi mode and doesn't need the package.)
+
+### 28. Fixed the polybar clock (Dec 21)
+- The bar showed `Mon Dec %-d  %-I:29 PM`: polybar doesn't support the no-padding codes `%-d` / `%-I`. Now uses `%e` and `%l`, which pad single digits with a space.
