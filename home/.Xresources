@@ -24,6 +24,3 @@ XTerm*internalBorder: 6
 ! Ctrl+Backspace deletes the previous word (sends ^W)
 XTerm*VT100.translations: #override \n\
     Ctrl <Key>BackSpace: string(0x17)
-
-! Standard DPI; without this Zed guesses a 1.67x scale from the panel size
-Xft.dpi: 96

@@ -13,6 +13,7 @@ SHOTS="$HOME/Pictures/Screenshots"
 WALLS="$HOME/Pictures/Wallpapers"
 STATE="$HOME/.local/state/sysmenu"
 DOT="$HOME/code/dotfiles"
+export GPUI_X11_SCALE_FACTOR=1   # Zed: normal size (i3 does not read .zshrc, which sets this too)
 THEME="$HOME/.config/rofi/sysmenu.rasi"   # look: compact, glyph icons, i3 colors
 
 # Nerd Font glyphs (from ttf-dejavu-nerd), by name

@@ -9,6 +9,8 @@ else
   export EDITOR=vim
 fi
 export VISUAL="$EDITOR"
+# Zed only: stop it guessing a 1.67x scale from the panel size
+export GPUI_X11_SCALE_FACTOR=1
 # ssh-agent runs as a systemd user service (install.sh enables it)
 export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
 

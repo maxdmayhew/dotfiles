@@ -24,4 +24,21 @@
   "git_panel": {
     "dock": "left",
   },
+  "agent": {
+    "enabled": false,
+  },
+  // PHP / Drupal
+  "auto_install_extensions": {
+    "php": true,
+    "twig": true,
+  },
+  "file_types": {
+    "PHP": ["module", "install", "theme", "inc", "profile", "engine"],
+  },
+  // save when leaving a file, so git shows the change right away
+  "autosave": "on_focus_change",
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false,
+  },
 }

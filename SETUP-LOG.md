@@ -201,3 +201,7 @@ and the i3 config backup. Times are local (EST).
 
 ### 35. Zed git panel on the left (Dec 21)
 - `git_panel` docked left in `home/.config/zed/settings.json`, next to the file explorer.
+
+### 36. Zed: PHP/Drupal, no AI panel, scale fix everywhere (Dec 21)
+- `settings.json`: installs the PHP and Twig extensions, treats `.module`, `.install`, `.theme`, `.inc`, `.profile` and `.engine` as PHP, saves when you leave a file, turns off the AI panel and usage data.
+- Scale: `GPUI_X11_SCALE_FACTOR=1` replaces the `Xft.dpi: 96` from 34, so only Zed is affected. Set in `.zshrc` (terminals), `sysmenu`, and a copy of Zed's desktop entry in `home/.local/share/applications/` (rofi, opening files).
