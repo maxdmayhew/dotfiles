@@ -53,7 +53,6 @@ polybar
 xorg-xrandr
 i3lock
 xss-lock
-dmenu
 rofi
 maim
 xdotool

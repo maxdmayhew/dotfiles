@@ -78,7 +78,7 @@ keylist() {
       -e 's/\texec (--no-startup-id )?/\t/' \
       -e 's#\t~/.local/bin/sysmenu keys$#\tthis cheatsheet#' \
       -e 's#\t~/.local/bin/sysmenu$#\tsystem menu#' \
-      -e "s#\tsh -c 'command -v rofi.*#\tapp launcher#" \
+      -e 's#\trofi -show drun$#\tapp launcher#' \
       -e "s#\tsh -c 'command -v alacritty.*#\tterminal#" \
       -e 's#\t"i3-nagbar.*#\texit i3 (asks first)#' \
       -e 's#\tpactl set-sink-volume @DEFAULT_SINK@ \+10%.*#\tvolume up#' \

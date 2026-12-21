@@ -167,3 +167,6 @@ and the i3 config backup. Times are local (EST).
 
 ### 26. System menu on Alt+Space (Dec 21)
 - `sysmenu` (rofi) now opens with **Alt+Space** instead of Super+Space. i3's `focus mode_toggle` (switch focus between tiled and floating windows), which was on Alt+Space, moved to **Super+Space**.
+
+### 27. Removed dmenu (Dec 21)
+- rofi does everything now: `$mod+d` runs `rofi -show drun` directly with no dmenu fallback, and `dmenu` is gone from `packages/pacman.txt`. On a machine that already has it: `sudo pacman -Rns dmenu`. (`rofi -dmenu` in the scripts is a rofi mode and doesn't need the package.)
