@@ -58,6 +58,7 @@ rofi
 maim
 xdotool
 dunst
+ttf-dejavu-nerd
 xterm
 
 # --- theme pieces the i3 config expects ---

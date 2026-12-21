@@ -8,15 +8,36 @@ TERM_CMD="alacritty"
 SHOTS="$HOME/Pictures/Screenshots"
 DOT="$HOME/code/dotfiles"
 
+THEME="$HOME/.config/rofi/sysmenu.rasi"   # look: compact, glyph icons, i3 colors
+ACCENT="#4a86c8"
+
+# Nerd Font glyphs (from ttf-dejavu-nerd) for each item's icon name
+declare -A GLYPH=(
+  [applications-all]=$'\uf135'   [camera-photo]=$'\uf030'          [preferences-system-network]=$'\uf205'
+  [preferences-system]=$'\uf013' [system-software-install]=$'\uf019' [edit-delete]=$'\uf1f8'
+  [system-software-update]=$'\uf021' [help-about]=$'\uf05a'       [system-shutdown]=$'\uf011'
+  [edit-select]=$'\uf125'        [video-display]=$'\uf108'         [window]=$'\uf2d0'
+  [network-wireless]=$'\uf1eb'   [bluetooth]=$'\uf293'             [audio-volume-muted]=$'\uf026'
+  [multimedia-volume-control]=$'\uf028' [preferences-desktop]=$'\uf0db' [utilities-terminal]=$'\uf120'
+  [system-search]=$'\uf002'      [text-x-script]=$'\uf489'         [folder-code]=$'\uf121'
+  [folder-sync]=$'\uf07b'        [system-lock-screen]=$'\uf023'    [system-suspend]=$'\uf186'
+  [system-log-out]=$'\uf08b'     [system-reboot]=$'\uf01e'         [dialog-ok]=$'\uf00c'
+  [dialog-cancel]=$'\uf00d'
+)
+
 # --- helpers -----------------------------------------------------------------
 # menu "Prompt" "icon|Label" ...  -> prints the chosen Label (empty on Esc)
 menu() {
   local prompt=$1; shift
-  local item n=$#
-  for item in "$@"; do
-    printf '%s\0icon\x1f%s\n' "${item#*|}" "${item%%|*}"
-  done | rofi -dmenu -i -show-icons -p "$prompt" -no-custom \
-      -theme-str "window { width: 380px; } listview { lines: $n; } entry { placeholder: \"\"; }"
+  local item i n=$# labels=()
+  for item in "$@"; do labels+=("${item#*|}"); done
+  i=$(for item in "$@"; do
+        # searchable text is the plain label; the colored glyph is display-only
+        printf "%s\0display\x1f<span color='%s'>%s</span>   %s\n" \
+          "${item#*|}" "$ACCENT" "${GLYPH[${item%%|*}]:- }" "${item#*|}"
+      done | rofi -dmenu -i -markup-rows -no-custom -format i -p "$prompt" -theme "$THEME" \
+               -theme-str "listview { lines: $n; }")
+  [[ -n $i ]] && printf '%s\n' "${labels[$i]}"
 }
 
 # ask "Question?"  -> 0 if Yes
@@ -90,14 +111,14 @@ setup() {
 
 install_pkg() {
   local p
-  p=$(rofi -dmenu -p "Install package" -theme-str 'window { width: 380px; } listview { enabled: false; }' </dev/null)
+  p=$(rofi -dmenu -p "Install package" -theme "$THEME" -theme-str 'listview { enabled: false; }' </dev/null)
   [[ -n $p ]] || return 1
   term "yay -S $(printf %q "$p") && echo && echo 'Add it to ~/code/dotfiles/packages/pacman.txt (or aur.txt) so new laptops get it.'"
 }
 
 remove_pkg() {
   local p
-  p=$(pacman -Qqe | rofi -dmenu -i -p "Remove package" -no-custom -theme-str 'window { width: 380px; }')
+  p=$(pacman -Qqe | rofi -dmenu -i -p "Remove package" -no-custom -theme "$THEME")
   [[ -n $p ]] || return 1
   term "sudo pacman -Rns $(printf %q "$p") && echo && echo 'Remove it from ~/code/dotfiles/packages/*.txt too.'"
 }
