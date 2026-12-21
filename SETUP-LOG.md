@@ -105,3 +105,10 @@ and the i3 config backup. Times are local (EST).
 
 ### 15. fastfetch on new terminals (Dec 20)
 - `home/.zshrc` runs `fastfetch` when an interactive shell starts. Used instead of neofetch, which was abandoned in 2024 and is no longer in the official repos. `fastfetch` was already in `packages/pacman.txt`.
+
+### 16. Moving a window follows it (Dec 21)
+- `$mod+Shift+<n>` now moves the window to workspace n and switches you there too. Stock i3 leaves you on the old workspace; following the window is Hyprland's default (`movetoworkspace`).
+
+### 17. Tap to click stopped after resume (Dec 21)
+- The xorg setting was still installed and active (X reported tapping enabled), but taps stopped working after the 11:52 resume. Turning the touchpad off and on in X didn't help.
+- Reloading the driver brought it back: `sudo modprobe psmouse` (after `modprobe -r psmouse`). Not yet confirmed whether taps work after that, or whether a resume hook is needed.
