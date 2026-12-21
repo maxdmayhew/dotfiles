@@ -86,6 +86,9 @@ wl-clipboard
 # --- everyday tools ---
 git
 github-cli
+git-lfs
+gnome-keyring
+seahorse
 curl
 wget
 vim

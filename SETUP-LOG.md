@@ -112,3 +112,9 @@ and the i3 config backup. Times are local (EST).
 ### 17. Tap to click stopped after resume (Dec 21)
 - The xorg setting was still installed and active (X reported tapping enabled), but taps stopped working after the 11:52 resume. Turning the touchpad off and on in X didn't help.
 - Reloading the driver brought it back: `sudo modprobe psmouse` (after `modprobe -r psmouse`). Not yet confirmed whether taps work after that, or whether a resume hook is needed.
+
+### 18. GitHub Desktop and a keyring (Dec 21)
+- Installed `github-desktop-bin` from the AUR (added to `packages/aur.txt`). The from-source `github-desktop` build was tried first and removed.
+- GitHub Desktop stores its login in the Secret Service, so `gnome-keyring` (the daemon) and `seahorse` (a GUI to manage it) are now in `packages/pacman.txt`. A "Default keyring" was created in `~/.local/share/keyrings/`. It's a secret, so it isn't in this repo; each laptop makes its own the first time an app asks.
+- GitHub Desktop changed `home/.gitconfig`: name is now `max mayhew`, plus a `git-lfs` filter. Added `git-lfs` to the package list so the filter works from the command line too (GitHub Desktop bundles its own copy).
+- The login screen is cosmic-greeter, which doesn't unlock gnome-keyring at login. Expect a keyring password prompt the first time an app needs it after each login.
