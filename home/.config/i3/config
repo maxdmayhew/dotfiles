@@ -212,14 +212,19 @@ client.background       $bg
 
 # autostart: compositor (transparency/fade), wallpaper, xterm colors
 exec --no-startup-id picom -b
-exec_always --no-startup-id feh --no-fehbg --bg-fill ~/.config/i3/wallpaper.png
+# wallpaper: the one picked in sysmenu > Style > Wallpaper, else the default
+exec_always --no-startup-id sh -c 'w=$(cat ~/.local/state/sysmenu/wallpaper 2>/dev/null); [ -f "$w" ] || w=~/.config/i3/wallpaper.png; feh --no-fehbg --bg-fill "$w"'
 exec --no-startup-id xrdb -merge ~/.Xresources
+# hint cards at login (Wi-Fi if offline; update + keybindings on first login)
+exec --no-startup-id ~/.local/bin/welcome
 
 # Caps Lock acts as Ctrl (re-applied on i3 restart too)
 exec_always --no-startup-id setxkbmap -option ctrl:nocaps
 
 # system menu (apps, screenshots, toggles, setup, install/remove, update, power): ~/.local/bin/sysmenu
 bindsym Mod4+space exec --no-startup-id ~/.local/bin/sysmenu
+# keybinding cheatsheet (read live from this file)
+bindsym Mod4+k exec --no-startup-id ~/.local/bin/sysmenu keys
 # app launcher: rofi (wofi-style, ~/.config/rofi/config.rasi); themed dmenu if rofi isn't installed
 bindsym $mod+d exec --no-startup-id sh -c 'command -v rofi >/dev/null && exec rofi -show drun || exec dmenu_run -fn "DejaVu Sans Mono-10" -nb "#1c1c1c" -nf "#d3d3d3" -sb "#4a86c8" -sf "#ffffff"'
 

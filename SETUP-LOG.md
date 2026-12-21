@@ -140,3 +140,11 @@ and the i3 config backup. Times are local (EST).
 - Added `docker`, `docker-buildx`, `docker-compose`, `mkcert`, `nss` to `packages/pacman.txt`, `ddev-bin` to `packages/aur.txt`, `docker.service` to `packages/services.txt`.
 - `install.sh` now adds you to the `docker` group, starts docker if it's enabled but not running, and runs `mkcert -install` once (local CA so `https://*.ddev.site` is trusted). The summary checks all three.
 - The docker group only takes effect after logging out and back in (or `newgrp docker` in one shell).
+
+### 22. Omarchy-style menu, cheatsheet, notifications (Dec 21)
+- `sysmenu` main menu is now Apps, Learn, Trigger, Style, Setup, Install, Remove, Update, About, System, with a "Go…" search hint (each submenu's hint is its name). Learn: keybindings, i3 user guide, Arch Wiki, this log, the README. Trigger: Capture + Toggle. Style: wallpaper picker (`~/Pictures/Wallpapers` + the default; the pick is saved in `~/.local/state/sysmenu/wallpaper` and restored by i3 at login) and shortcuts to edit the i3/alacritty/rofi/dunst looks.
+- Look (`sysmenu.rasi`): solid dark panel, thin grey border, dark search field, roomy rows, selected row in blue on dark grey.
+- **Super+K**: keybinding cheatsheet, read live from the i3 config, so new bindings show up automatically.
+- **Notifications** (`home/.config/dunst/dunstrc`): cards in the top-right with a thin grey border, bold title, dark background. Left click runs the card's action, right click dismisses.
+- **Welcome cards at login** (`home/.local/bin/welcome`, started by i3): "Click to set up Wi-Fi" whenever you log in offline; "Update system" and "Learn keybindings" on the first login only (marker in `~/.local/state/sysmenu/welcomed`).
+- picom no longer dims rofi and dunst (they're never "focused", so `inactive-opacity` made them see-through).

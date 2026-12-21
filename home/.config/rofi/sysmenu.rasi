@@ -1,12 +1,14 @@
-/* sysmenu look (Super+Space): Omarchy-style compact menu in the i3 colors.
-   Glyph icons need ttf-dejavu-nerd. The app launcher keeps config.rasi's look. */
+/* sysmenu look (Super+Space, Super+K): Omarchy-style menu in the i3 colors.
+   Glyph icons need ttf-dejavu-nerd. The app launcher keeps launcher.rasi's look. */
 @theme "/dev/null"
 
 * {
     bg:      #1c1c1c;
     bg-alt:  #2b2b2b;
+    field:   #161616;
     fg:      #d3d3d3;
     dim:     #7a7a7a;
+    line:    #5a5a5a;
     accent:  #4a86c8;
 
     font:             "DejaVuSansM Nerd Font 11";
@@ -15,36 +17,35 @@
 }
 
 window {
-    width:            320px;
+    width:            340px;
     location:         center;
     background-color: @bg;
-    border:           2px;
-    border-color:     @accent;
+    border:           1px;
+    border-color:     @line;
     border-radius:    0;
-    padding:          6px;
+    padding:          12px;
 }
 
-mainbox  { spacing: 6px; children: [ inputbar, listview ]; }
+mainbox  { spacing: 10px; children: [ inputbar, listview ]; }
 
+/* search field: dark box with a dim "Go…" hint, no prompt label */
 inputbar {
-    padding:  10px 12px;
-    spacing:  10px;
-    border:   0 0 1px 0;
-    border-color: @bg-alt;
-    children: [ prompt, entry ];
+    background-color: @field;
+    border-radius:    2px;
+    padding:          9px 10px;
+    children:         [ entry ];
 }
-prompt   { text-color: @accent; }
-entry    { placeholder: "Search..."; placeholder-color: @dim; cursor: text; }
+entry    { placeholder-color: @dim; cursor: text; }
 
 listview {
     columns:      1;
-    spacing:      0;
+    spacing:      2px;
     scrollbar:    false;
     fixed-height: false;
-    padding:      4px 0;
 }
 
-element      { padding: 8px 12px; }
+element      { padding: 9px 10px; border-radius: 2px; }
+element normal.normal, element alternate.normal { text-color: @fg; }
 element selected.normal { background-color: @bg-alt; text-color: @accent; }
-element-icon { enabled: false; }
+element-icon { enabled: false; size: 48px; }
 element-text { text-color: inherit; vertical-align: 0.5; highlight: bold; }

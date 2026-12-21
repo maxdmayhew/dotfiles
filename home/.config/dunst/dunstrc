@@ -1,0 +1,52 @@
+# dunst: notification cards in the top-right, Omarchy-style, in the i3 colors.
+# Glyphs in titles need ttf-dejavu-nerd. Restart to apply: pkill dunst (it restarts on the next notification).
+[global]
+    monitor = 0
+    follow = mouse
+    origin = top-right
+    offset = (12, 12)
+    width = 340
+    height = (0, 200)
+    notification_limit = 5
+    gap_size = 8
+    padding = 10
+    horizontal_padding = 12
+    text_icon_padding = 10
+    frame_width = 1
+    frame_color = "#5a5a5a"
+    separator_color = frame
+    corner_radius = 0
+    font = DejaVuSansM Nerd Font 9
+    markup = full
+    format = "<b>%s</b>\n%b"
+    alignment = left
+    vertical_alignment = center
+    word_wrap = yes
+    ellipsize = end
+    icon_position = left
+    min_icon_size = 0
+    max_icon_size = 48
+    show_age_threshold = 60
+    sticky_history = yes
+    history_length = 20
+    mouse_left_click = do_action, close_current
+    mouse_middle_click = close_all
+    mouse_right_click = close_current
+    dmenu = /usr/bin/rofi -dmenu -p action -theme ~/.config/rofi/sysmenu.rasi
+    browser = /usr/bin/xdg-open
+
+[urgency_low]
+    background = "#1c1c1c"
+    foreground = "#7a7a7a"
+    timeout = 5
+
+[urgency_normal]
+    background = "#1c1c1c"
+    foreground = "#d3d3d3"
+    timeout = 8
+
+[urgency_critical]
+    background = "#1c1c1c"
+    foreground = "#d3d3d3"
+    frame_color = "#e05252"
+    timeout = 0

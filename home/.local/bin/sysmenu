@@ -2,46 +2,47 @@
 # sysmenu: a nested system menu on Super+Space (rofi), in the spirit of Omarchy's.
 # Each menu is a list; picking an item opens a submenu or runs a command.
 # Esc in a submenu goes back to the main menu; Esc in the main menu closes it.
+#   sysmenu            main menu
+#   sysmenu keys       keybinding cheatsheet (Super+K)
 set -u
 
 TERM_CMD="alacritty"
 SHOTS="$HOME/Pictures/Screenshots"
+WALLS="$HOME/Pictures/Wallpapers"
+STATE="$HOME/.local/state/sysmenu"
 DOT="$HOME/code/dotfiles"
-
 THEME="$HOME/.config/rofi/sysmenu.rasi"   # look: compact, glyph icons, i3 colors
-ACCENT="#4a86c8"
 
-# Nerd Font glyphs (from ttf-dejavu-nerd) for each item's icon name
+# Nerd Font glyphs (from ttf-dejavu-nerd), by name
 declare -A GLYPH=(
-  [applications-all]=$'\uf135'   [camera-photo]=$'\uf030'          [preferences-system-network]=$'\uf205'
-  [preferences-system]=$'\uf013' [system-software-install]=$'\uf019' [edit-delete]=$'\uf1f8'
-  [system-software-update]=$'\uf021' [help-about]=$'\uf05a'       [system-shutdown]=$'\uf011'
-  [edit-select]=$'\uf125'        [video-display]=$'\uf108'         [window]=$'\uf2d0'
-  [network-wireless]=$'\uf1eb'   [bluetooth]=$'\uf293'             [audio-volume-muted]=$'\uf026'
-  [multimedia-volume-control]=$'\uf028' [preferences-desktop]=$'\uf0db' [utilities-terminal]=$'\uf120'
-  [system-search]=$'\uf002'      [text-x-script]=$'\uf489'         [folder-code]=$'\uf121'
-  [folder-sync]=$'\uf07b'        [system-lock-screen]=$'\uf023'    [system-suspend]=$'\uf186'
-  [system-log-out]=$'\uf08b'     [system-reboot]=$'\uf01e'         [dialog-ok]=$'\uf00c'
-  [dialog-cancel]=$'\uf00d'
+  [apps]=$'\uf00a'     [learn]=$'\uf02d'    [trigger]=$'\uf0e7'  [style]=$'\uf1fc'
+  [setup]=$'\uf013'    [install]=$'\uf019'  [remove]=$'\uf1f8'   [update]=$'\uf021'
+  [about]=$'\uf05a'    [system]=$'\uf011'
+  [camera]=$'\uf030'   [region]=$'\uf125'   [screen]=$'\uf108'   [window]=$'\uf2d0'
+  [toggle]=$'\uf205'   [wifi]=$'\uf1eb'     [bluetooth]=$'\uf293' [mute]=$'\uf026'
+  [audio]=$'\uf028'    [keyboard]=$'\uf11c' [book]=$'\uf02d'     [globe]=$'\uf0ac'
+  [file]=$'\uf15c'     [image]=$'\uf03e'    [palette]=$'\uf53f'  [terminal]=$'\uf120'
+  [search]=$'\uf002'   [code]=$'\uf121'     [folder]=$'\uf07b'   [lock]=$'\uf023'
+  [moon]=$'\uf186'     [logout]=$'\uf08b'   [reboot]=$'\uf01e'   [power]=$'\uf011'
+  [yes]=$'\uf00c'      [no]=$'\uf00d'
 )
 
 # --- helpers -----------------------------------------------------------------
-# menu "Prompt" "icon|Label" ...  -> prints the chosen Label (empty on Esc)
+# menu "Title" "glyph|Label" ...  -> prints the chosen Label (empty on Esc)
+# The search box shows "Title…" as its hint, like Omarchy's "Go…".
 menu() {
-  local prompt=$1; shift
+  local title=$1; shift
   local item i n=$# labels=()
   for item in "$@"; do labels+=("${item#*|}"); done
   i=$(for item in "$@"; do
-        # searchable text is the plain label; the colored glyph is display-only
-        printf "%s\0display\x1f<span color='%s'>%s</span>   %s\n" \
-          "${item#*|}" "$ACCENT" "${GLYPH[${item%%|*}]:- }" "${item#*|}"
-      done | rofi -dmenu -i -markup-rows -no-custom -format i -p "$prompt" -theme "$THEME" \
-               -theme-str "listview { lines: $n; }")
+        # searchable text is the plain label; the glyph is display-only
+        printf "%s\0display\x1f%s    %s\n" "${item#*|}" "${GLYPH[${item%%|*}]:- }" "${item#*|}"
+      done | rofi -dmenu -i -markup-rows -no-custom -format i -theme "$THEME" \
+               -theme-str "listview { lines: $n; } entry { placeholder: \"$title…\"; }")
   [[ -n $i ]] && printf '%s\n' "${labels[$i]}"
 }
 
-# ask "Question?"  -> 0 if Yes
-ask() { [[ $(menu "$1" "dialog-ok|Yes" "dialog-cancel|No") == Yes ]]; }
+ask() { [[ $(menu "$1" "yes|Yes" "no|No") == Yes ]]; }
 
 # run a command in a terminal and keep it open until a key is pressed
 term() {
@@ -56,15 +57,79 @@ need() {  # need <command> <package>
   return 1
 }
 
-# --- submenus ----------------------------------------------------------------
+browse() { xdg-open "$1" >/dev/null 2>&1 & }
+
+# --- Learn ---------------------------------------------------------------------
+# Keybinding cheatsheet, read live from the i3 config so it never goes stale.
+keylist() {
+  local cfg="$HOME/.config/i3/config" mod
+  mod=$(awk '$1=="set" && $2=="$mod" {print $3}' "$cfg")
+  [[ $mod == Mod1 ]] && mod=Alt || mod=Super
+  printf '%s\t%s\n' "$mod+1…0" "go to workspace (add Shift to take the window along)"
+  printf '%s\t%s\n' "$mod+r" "resize mode: arrows or j k l ; to resize, Esc or Enter to leave"
+  # top-level bindings only (skip the keys inside mode "resize" { ... })
+  awk '/^mode / {inmode=1} inmode && /^}/ {inmode=0; next}
+       !inmode && $1=="bindsym" { k=$2; $1=$2=""; sub(/^ +/,""); print k "\t" $0 }' "$cfg" \
+  | grep -v -E '^\$mod\+(Shift\+)?[0-9]'$'\t' \
+  | sed -E \
+      -e "s/\\\$mod/$mod/g; s/Mod4/Super/g; s/Mod1/Alt/g" \
+      -e 's/^XF86AudioRaiseVolume/Volume Up key/; s/^XF86AudioLowerVolume/Volume Down key/' \
+      -e 's/^XF86AudioMute/Mute key/; s/^XF86AudioMicMute/Mic Mute key/' \
+      -e 's/\texec (--no-startup-id )?/\t/' \
+      -e 's#\t~/.local/bin/sysmenu keys$#\tthis cheatsheet#' \
+      -e 's#\t~/.local/bin/sysmenu$#\tsystem menu#' \
+      -e "s#\tsh -c 'command -v rofi.*#\tapp launcher#" \
+      -e "s#\tsh -c 'command -v alacritty.*#\tterminal#" \
+      -e 's#\t"i3-nagbar.*#\texit i3 (asks first)#' \
+      -e 's#\tpactl set-sink-volume @DEFAULT_SINK@ \+10%.*#\tvolume up#' \
+      -e 's#\tpactl set-sink-volume @DEFAULT_SINK@ -10%.*#\tvolume down#' \
+      -e 's#\tpactl set-sink-mute.*#\tmute#' \
+      -e 's#\tpactl set-source-mute.*#\tmute microphone#' \
+      -e '/\tmode "resize"$/d' \
+      -e 's#\tsplit h$#\tnext window opens beside this one#' \
+      -e 's#\tsplit v$#\tnext window opens below this one#' \
+      -e 's#\tfullscreen toggle$#\tfullscreen on/off#' \
+      -e 's#\tlayout stacking$#\tstacked layout#' \
+      -e 's#\tlayout tabbed$#\ttabbed layout#' \
+      -e 's#\tlayout toggle split$#\tflip split direction#' \
+      -e 's#\tfloating toggle$#\tfloat / tile this window#' \
+      -e 's#\tfocus parent$#\tfocus the parent container#' \
+      -e 's#\treload$#\treload i3 config#' \
+      -e 's#\trestart$#\trestart i3 (keeps your windows)#' \
+      -e 's#\tmove (left|right|up|down)$#\tmove window \1#' \
+      -e 's#\tkill$#\tclose window#' \
+      -e 's#\tfocus mode_toggle#\tswitch focus between tiled and floating#'
+}
+
+keys() {
+  keylist \
+  | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' \
+  | awk -F'\t' '{ printf "<tt><b>%-22s</b></tt>  %s\n", $1, $2 }' \
+  | rofi -dmenu -i -markup-rows -no-custom -theme "$THEME" \
+      -theme-str 'window { width: 760px; } listview { lines: 20; spacing: 0; } element { padding: 5px 10px; } entry { placeholder: "Keybindings…"; }' >/dev/null
+}
+
+learn() {
+  case $(menu "Learn" "keyboard|Keybindings" "book|i3 user guide" "globe|Arch Wiki" \
+      "file|My setup log" "code|Dotfiles README") in
+    Keybindings)       keys ;;
+    "i3 user guide")   browse https://i3wm.org/docs/userguide.html ;;
+    "Arch Wiki")       browse https://wiki.archlinux.org ;;
+    "My setup log")    term "less $DOT/SETUP-LOG.md" ;;
+    "Dotfiles README") term "less $DOT/README.md" ;;
+    *) return 1 ;;
+  esac
+}
+
+# --- Trigger: capture + toggles -------------------------------------------------
 capture() {
-  need maim maim || return
+  need maim maim || return 0
   mkdir -p "$SHOTS"
   local f="$SHOTS/$(date +%F_%H-%M-%S).png"
-  case $(menu "Capture" "edit-select|Region" "video-display|Full screen" "window|Active window") in
-    Region)        sleep 0.2; maim -s "$f" ;;
-    "Full screen") sleep 0.3; maim "$f" ;;
-    "Active window") need xdotool xdotool || return; sleep 0.3; maim -i "$(xdotool getactivewindow)" "$f" ;;
+  case $(menu "Capture" "region|Region" "screen|Full screen" "window|Active window") in
+    Region)          sleep 0.2; maim -s "$f" ;;
+    "Full screen")   sleep 0.3; maim "$f" ;;
+    "Active window") need xdotool xdotool || return 0; sleep 0.3; maim -i "$(xdotool getactivewindow)" "$f" ;;
     *) return 1 ;;
   esac || return 0                                  # cancelled the region select
   xclip -selection clipboard -t image/png -i "$f"
@@ -77,9 +142,9 @@ toggle() {
   bt=$(bluetoothctl show 2>/dev/null | awk '/Powered:/ {print $2}')
   mute=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep -q MUTED && echo on || echo off)
   case $(menu "Toggle" \
-      "network-wireless|Wi-Fi (now ${wifi})" \
+      "wifi|Wi-Fi (now ${wifi})" \
       "bluetooth|Bluetooth (now ${bt:-off})" \
-      "audio-volume-muted|Mute (now ${mute})") in
+      "mute|Mute (now ${mute})") in
     Wi-Fi*)     [[ $wifi == enabled ]] && nmcli radio wifi off || nmcli radio wifi on ;;
     Bluetooth*) [[ $bt == yes ]] && bluetoothctl power off >/dev/null || bluetoothctl power on >/dev/null ;;
     Mute*)      wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
@@ -87,44 +152,73 @@ toggle() {
   esac
 }
 
+trigger() {
+  while :; do
+    case $(menu "Trigger" "camera|Capture" "toggle|Toggle") in
+      Capture) capture && return 0 ;;
+      Toggle)  toggle  && return 0 ;;
+      *) return 1 ;;
+    esac
+  done
+}
+
+# --- Style ---------------------------------------------------------------------
+wallpaper() {
+  mkdir -p "$WALLS" "$STATE"
+  local pics=() p f
+  while IFS= read -r -d '' p; do pics+=("$p"); done \
+    < <(find "$WALLS" "$HOME/.config/i3/wallpaper.png" -maxdepth 1 \
+          \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) -print0 2>/dev/null)
+  p=$(for f in "${pics[@]}"; do printf '%s\0icon\x1f%s\n' "$(basename "$f")" "$f"; done \
+      | rofi -dmenu -i -show-icons -no-custom -format i -theme "$THEME" \
+          -theme-str 'window { width: 520px; } element-icon { enabled: true; size: 64px; } entry { placeholder: "Wallpaper… (add more in ~/Pictures/Wallpapers)"; }')
+  [[ -n $p ]] || return 1
+  feh --no-fehbg --bg-fill "${pics[$p]}" && printf '%s\n' "${pics[$p]}" > "$STATE/wallpaper"
+}
+
+style() {
+  case $(menu "Style" "image|Wallpaper" "palette|i3 colors and gaps" "terminal|Terminal (alacritty)" \
+      "search|Launcher and menu (rofi)" "palette|Notifications (dunst)") in
+    Wallpaper)      wallpaper ;;
+    "i3 colors"*)   term "\${EDITOR:-vim} ~/.config/i3/config && i3-msg reload >/dev/null" ;;
+    Terminal*)      term "\${EDITOR:-vim} ~/.config/alacritty/alacritty.toml" ;;
+    Launcher*)      term "\${EDITOR:-vim} ~/.config/rofi/launcher.rasi ~/.config/rofi/sysmenu.rasi" ;;
+    Notifications*) term "\${EDITOR:-vim} ~/.config/dunst/dunstrc && pkill dunst" ;;
+    *) return 1 ;;
+  esac
+}
+
+# --- Setup / Install / Remove / Update / System ----------------------------------
 setup() {
-  case $(menu "Setup" \
-      "network-wireless|Wi-Fi" \
-      "bluetooth|Bluetooth" \
-      "multimedia-volume-control|Audio" \
-      "preferences-desktop|i3 config" \
-      "utilities-terminal|Terminal (alacritty)" \
-      "system-search|Launcher (rofi)" \
-      "text-x-script|Shell (zsh)" \
-      "folder-code|Dotfiles in VS Code") in
-    Wi-Fi)        term "nmtui" ;;
-    Bluetooth)    term "bluetoothctl" ;;
-    Audio)        term "wpctl status; echo; echo 'Set default output: wpctl set-default <id>'; exec bash" ;;
-    "i3 config")  term "\${EDITOR:-vim} ~/.config/i3/config && i3-msg reload >/dev/null" ;;
-    Terminal*)    term "\${EDITOR:-vim} ~/.config/alacritty/alacritty.toml" ;;
-    Launcher*)    term "\${EDITOR:-vim} ~/.config/rofi/config.rasi" ;;
-    Shell*)       term "\${EDITOR:-vim} ~/.zshrc" ;;
-    Dotfiles*)    code "$DOT" ;;
+  case $(menu "Setup" "wifi|Wi-Fi" "bluetooth|Bluetooth" "audio|Audio" \
+      "terminal|Shell (zsh)" "code|Dotfiles in VS Code") in
+    Wi-Fi)     term "nmtui" ;;
+    Bluetooth) term "bluetoothctl" ;;
+    Audio)     term "wpctl status; echo; echo 'Set default output: wpctl set-default <id>'; exec bash" ;;
+    Shell*)    term "\${EDITOR:-vim} ~/.zshrc" ;;
+    Dotfiles*) code "$DOT" ;;
     *) return 1 ;;
   esac
 }
 
 install_pkg() {
   local p
-  p=$(rofi -dmenu -p "Install package" -theme "$THEME" -theme-str 'listview { enabled: false; }' </dev/null)
+  p=$(rofi -dmenu -theme "$THEME" \
+        -theme-str 'listview { enabled: false; } entry { placeholder: "Install package…"; }' </dev/null)
   [[ -n $p ]] || return 1
   term "yay -S $(printf %q "$p") && echo && echo 'Add it to ~/code/dotfiles/packages/pacman.txt (or aur.txt) so new laptops get it.'"
 }
 
 remove_pkg() {
   local p
-  p=$(pacman -Qqe | rofi -dmenu -i -p "Remove package" -no-custom -theme "$THEME")
+  p=$(pacman -Qqe | rofi -dmenu -i -no-custom -theme "$THEME" \
+        -theme-str 'entry { placeholder: "Remove package…"; }')
   [[ -n $p ]] || return 1
   term "sudo pacman -Rns $(printf %q "$p") && echo && echo 'Remove it from ~/code/dotfiles/packages/*.txt too.'"
 }
 
 update() {
-  case $(menu "Update" "system-software-update|System packages" "folder-sync|Dotfiles (install.sh)") in
+  case $(menu "Update" "update|System packages" "folder|Dotfiles (install.sh)") in
     System*)   term "yay -Syu" ;;
     Dotfiles*) term "$DOT/install.sh" ;;
     *) return 1 ;;
@@ -132,32 +226,31 @@ update() {
 }
 
 system_menu() {
-  case $(menu "System" "system-lock-screen|Lock" "system-suspend|Suspend" \
-      "system-log-out|Log out" "system-reboot|Reboot" "system-shutdown|Shut down") in
-    Lock)       loginctl lock-session ;;
-    Suspend)    systemctl suspend ;;
-    "Log out")  ask "Log out?"   && i3-msg exit >/dev/null ;;
-    Reboot)     ask "Reboot?"    && systemctl reboot ;;
+  case $(menu "System" "lock|Lock" "moon|Suspend" "logout|Log out" "reboot|Reboot" "power|Shut down") in
+    Lock)        loginctl lock-session ;;
+    Suspend)     systemctl suspend ;;
+    "Log out")   ask "Log out?"   && i3-msg exit >/dev/null ;;
+    Reboot)      ask "Reboot?"    && systemctl reboot ;;
     "Shut down") ask "Shut down?" && systemctl poweroff ;;
     *) return 1 ;;
   esac
 }
 
-# --- main menu (submenus return 1 on Esc -> back here) -------------------------
+# --- entry point ----------------------------------------------------------------
+case ${1:-} in
+  keys)     keys; exit ;;
+  keylist)  keylist; exit ;;     # plain text, for testing
+esac
+
+# main menu (submenus return 1 on Esc -> back here)
 while :; do
-  case $(menu "Menu" \
-      "applications-all|Apps" \
-      "camera-photo|Capture" \
-      "preferences-system-network|Toggle" \
-      "preferences-system|Setup" \
-      "system-software-install|Install" \
-      "edit-delete|Remove" \
-      "system-software-update|Update" \
-      "help-about|About" \
-      "system-shutdown|System") in
+  case $(menu "Go" \
+      "apps|Apps" "learn|Learn" "trigger|Trigger" "style|Style" "setup|Setup" \
+      "install|Install" "remove|Remove" "update|Update" "about|About" "system|System") in
     Apps)    exec rofi -show drun ;;
-    Capture) capture     && exit ;;
-    Toggle)  toggle      && exit ;;
+    Learn)   learn       && exit ;;
+    Trigger) trigger     && exit ;;
+    Style)   style       && exit ;;
     Setup)   setup       && exit ;;
     Install) install_pkg && exit ;;
     Remove)  remove_pkg  && exit ;;

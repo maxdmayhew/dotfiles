@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# welcome: hint cards at login, like Omarchy's first-boot notifications.
+# Wi-Fi card: any login without internet. Update + keybindings cards: first login only.
+# Click a card to act on it. Run from the i3 config (exec, once per login).
+STATE="$HOME/.local/state/sysmenu"
+mkdir -p "$STATE"
+command -v notify-send >/dev/null || exit 0
+sleep 2   # let the notification daemon and network come up
+
+card() {  # card <glyph> <title> <body> [command run on click]
+  local g=$1 t=$2 b=$3 cmd=${4:-}
+  if [[ -n $cmd ]]; then
+    ( [[ $(notify-send -a welcome -t 0 -A default=Open "$g  $t" "$b" --wait) == default ]] && eval "$cmd" ) &
+  else
+    notify-send -a welcome -t 0 "$g  $t" "$b"
+  fi
+}
+
+online() { [[ $(nmcli -t networking connectivity check 2>/dev/null) == full ]]; }
+
+online || card $'\uf1eb' "Click to set up Wi-Fi" \
+  "Arrow keys or Tab to move, Enter to select." "alacritty -e nmtui"
+
+if [[ ! -e $STATE/welcomed ]]; then
+  card $'\uf021' "Update system" \
+    "When you have internet, click to update the system." "alacritty -e bash -c 'yay -Syu; read -rsn1 -p Done.'"
+  card $'\uf11c' "Learn keybindings" \
+    $'Super + K for the cheatsheet.\nAlt + D for the app launcher.\nSuper + Space for the system menu.'
+  touch "$STATE/welcomed"
+fi
+wait
