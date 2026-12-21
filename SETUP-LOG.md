@@ -123,3 +123,8 @@ and the i3 config backup. Times are local (EST).
 - This repo now lives at `~/code/dotfiles`, merged into the old `maxdmayhew/dotfiles` GitHub repo. The old macOS files are in `archive/`. Symlinks in `~` were re-pointed here.
 - Dropped GitHub Desktop: it couldn't see some work repos (orgs can block its OAuth app). Removed from `packages/aur.txt`.
 - Git now uses SSH for everything: `home/.gitconfig` rewrites `https://github.com/` to `git@github.com:` (replacing the `gh` credential helper), and `home/.ssh/config` points github.com at `~/.ssh/id_ed25519`. `ssh-agent.socket` is enabled as a systemd user service and `SSH_AUTH_SOCK` is set in `.zshrc`. Make the key and add it to GitHub once per laptop (README, "GitHub over SSH").
+
+### 20. rofi launcher instead of dmenu (Dec 21)
+- `$mod+d` opens `rofi -show drun`: a centered, rounded launcher with app icons and fuzzy search, styled like Hyprland's default launcher (wofi, which is Wayland-only so it can't run under i3). Colors match the i3 theme; config in `home/.config/rofi/config.rasi`.
+- Inside rofi, `Ctrl+Tab` switches between apps, commands (`run`) and open windows.
+- Falls back to the old themed dmenu if rofi isn't installed. Added `rofi` to `packages/pacman.txt`.

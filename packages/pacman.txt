@@ -54,6 +54,7 @@ i3blocks
 i3lock
 xss-lock
 dmenu
+rofi
 xterm
 
 # --- theme pieces the i3 config expects ---
