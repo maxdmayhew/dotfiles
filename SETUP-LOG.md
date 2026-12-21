@@ -158,3 +158,9 @@ and the i3 config backup. Times are local (EST).
 - `system/etc/security/faillock.conf`: the account locks after **10** failed password attempts within 15 minutes (Arch default: 3), and the lock lasts **2 minutes** (default: 10). This applies to every password prompt: the lock screen, sudo and login.
 - Why: on Dec 21 two sudo prompts with no terminal (from a Claude session) plus one typo locked the account, so i3lock refused the correct password after resume and the only way back in was a reboot.
 - If it locks anyway: Ctrl+Alt+F2, log in, `faillock --user giz --reset`, then Ctrl+Alt+F1. Or just wait 2 minutes.
+
+### 25. Touchpad in PS/2 mode for reliable tap-to-click (Dec 21)
+- `system/etc/modprobe.d/psmouse.conf`: `options psmouse synaptics_intertouch=0`, so the Synaptics TM3471 touchpad uses plain PS/2 instead of RMI4 over SMBus.
+- Why: tap-to-click stopped working twice (once after resume, once after a plain reboot), even though X had `Tapping` on. The cursor still moved, but taps were lost until `sudo modprobe -r psmouse` then `sudo modprobe psmouse` (run separately) reloaded the driver. The X config (`30-touchpad.conf`) was fine.
+- Takes effect after `install.sh` + reboot. Check: `cat /sys/module/psmouse/parameters/synaptics_intertouch` prints `0`.
+- If tracking feels worse, delete the file (and `/etc/modprobe.d/psmouse.conf`) to revert. If taps still break, the fallback is a systemd unit that reloads psmouse after boot and resume.
