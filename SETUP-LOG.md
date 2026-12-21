@@ -198,3 +198,6 @@ and the i3 config backup. Times are local (EST).
 ### 34. Zed scale and alias (Dec 21)
 - `.Xresources`: `Xft.dpi: 96`, because Zed guessed a 1.67x scale from the panel size.
 - `.zshrc`: `z` runs `zeditor`.
+
+### 35. Zed git panel on the left (Dec 21)
+- `git_panel` docked left in `home/.config/zed/settings.json`, next to the file explorer.

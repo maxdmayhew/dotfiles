@@ -17,8 +17,11 @@
     "light": "One Light",
     "dark": "One Dark",
   },
-  // file explorer on the left, like VS Code
+  // file explorer and git on the left, like VS Code
   "project_panel": {
+    "dock": "left",
+  },
+  "git_panel": {
     "dock": "left",
   },
 }
