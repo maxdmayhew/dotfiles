@@ -50,5 +50,6 @@ battery all {
         integer_battery_capacity = true
 }
 tztime local {
-        format = "%d-%m-%Y %H:%M:%S"
+        format = "%a %b %-d  %-I:%M %p"
+        timezone = "America/New_York"
 }

@@ -64,6 +64,21 @@ ttf-dejavu
 noto-fonts
 adwaita-fonts
 
+# --- look: dark GTK theme, icons, emoji (gtk settings live in home/) ---
+gnome-themes-extra
+papirus-icon-theme
+noto-fonts-emoji
+dconf
+
+# --- shell ---
+zsh
+zsh-completions
+zsh-autosuggestions
+zsh-syntax-highlighting
+
+# --- login screen (archinstall picked this one; lightdm is also installed but unused) ---
+cosmic-greeter
+
 # --- clipboard ---
 xclip
 wl-clipboard
@@ -80,3 +95,6 @@ openssh
 smartmontools
 xdg-utils
 firefox
+
+# --- apps (VS Code comes from the AUR: packages/aur.txt) ---
+discord

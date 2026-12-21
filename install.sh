@@ -4,36 +4,124 @@
 #   git clone <this repo> ~/dotfiles && ~/dotfiles/install.sh
 #
 # Safe to re-run: packages use --needed, and existing files are backed up
-# before being replaced with symlinks into this repo.
+# before being replaced with symlinks into this repo. When it finishes it runs
+# the same check as --check and lists anything still missing.
 #
 # Flags:
-#   --no-packages   skip pacman install
-#   --no-services   skip enabling systemd units and copying system/ into /etc
+#   --check         change nothing; list what's missing or out of date
+#   --no-packages   skip pacman + AUR installs
+#   --no-aur        skip AUR installs (yay, VS Code)
+#   --no-services   skip systemd units, /etc files, timezone, login shell
 #   --no-claude     skip installing Claude Code
-#   --links-only    same as all three of the above
+#   --links-only    skip all of the above, just symlink dotfiles
 set -euo pipefail
 
 DOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DO_PKGS=1 DO_SVCS=1 DO_CLAUDE=1
+TIMEZONE="America/New_York"
+SHELL_BIN="/usr/bin/zsh"
+DO_PKGS=1 DO_AUR=1 DO_SVCS=1 DO_CLAUDE=1 CHECK_ONLY=0
 for a in "$@"; do
   case "$a" in
-    --no-packages) DO_PKGS=0 ;;
+    --check)       CHECK_ONLY=1 ;;
+    --no-packages) DO_PKGS=0 DO_AUR=0 ;;
+    --no-aur)      DO_AUR=0 ;;
     --no-services) DO_SVCS=0 ;;
     --no-claude)   DO_CLAUDE=0 ;;
-    --links-only)  DO_PKGS=0 DO_SVCS=0 DO_CLAUDE=0 ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    --links-only)  DO_PKGS=0 DO_AUR=0 DO_SVCS=0 DO_CLAUDE=0 ;;
+    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
     *) echo "unknown flag: $a" >&2; exit 1 ;;
   esac
 done
 
-say() { printf '\n\033[1;34m==>\033[0m %s\n' "$*"; }
+say()  { printf '\n\033[1;34m==>\033[0m %s\n' "$*"; }
 list() { grep -vE '^\s*(#|$)' "$1"; }
+
+# --- check: report only, never changes anything ------------------------------
+check() {
+  local bad=0
+  ok()   { printf '  \033[32mok\033[0m    %s\n' "$*"; }
+  miss() { printf '  \033[31mMISS\033[0m  %s\n' "$*"; bad=$((bad+1)); }
+  note() { printf '  \033[33mnote\033[0m  %s\n' "$*"; }
+
+  say "Checking setup"
+
+  local want_pkgs missing extra
+  want_pkgs=$( { list "$DOT/packages/pacman.txt"; list "$DOT/packages/aur.txt"; } | sort -u)
+  missing=$(comm -23 <(echo "$want_pkgs") <(pacman -Qq | sort))
+  if [[ -z $missing ]]; then ok "all $(wc -l <<<"$want_pkgs") packages installed"
+  else for p in $missing; do miss "package not installed: $p"; done; fi
+
+  # Things installed by hand that the lists don't know about: a new laptop
+  # wouldn't get them. Add to pacman.txt/aur.txt, or uninstall.
+  extra=$(comm -13 <(echo "$want_pkgs") <(pacman -Qqe | sort))
+  for p in $extra; do note "installed but not in packages/*.txt: $p"; done
+
+  local n=0 f
+  while IFS= read -r -d '' f; do
+    f="${f#"$DOT/home/"}"
+    if [[ -L "$HOME/$f" && "$(readlink "$HOME/$f")" == "$DOT/home/$f" ]]; then n=$((n+1))
+    else miss "not linked: ~/$f"; fi
+  done < <(find "$DOT/home" -type f -print0)
+  ok "$n dotfiles linked"
+
+  local u
+  while read -r u; do
+    if systemctl is-enabled --quiet "$u" 2>/dev/null; then ok "enabled $u"
+    else miss "service not enabled: $u"; fi
+  done < <(list "$DOT/packages/services.txt")
+
+  if [[ -d "$DOT/system" ]]; then
+    while IFS= read -r -d '' f; do
+      f="${f#"$DOT/system"}"
+      if cmp -s "$DOT/system$f" "$f"; then ok "$f"
+      else miss "not installed or out of date: $f"; fi
+    done < <(find "$DOT/system" -type f -print0)
+  fi
+
+  local tz shell
+  tz=$(timedatectl show -p Timezone --value 2>/dev/null || true)
+  [[ $tz == "$TIMEZONE" ]] && ok "timezone $tz" || miss "timezone is '$tz', want $TIMEZONE"
+
+  shell=$(getent passwd "$USER" | cut -d: -f7)
+  [[ $shell == "$SHELL_BIN" ]] && ok "login shell $shell" || miss "login shell is $shell, want $SHELL_BIN"
+
+  if command -v claude >/dev/null || [[ -x "$HOME/.local/bin/claude" ]]; then ok "claude installed"
+  else miss "claude not installed"; fi
+
+  if command -v xdg-settings >/dev/null && [[ -n "${DISPLAY:-}" ]]; then
+    [[ $(xdg-settings get default-web-browser 2>/dev/null) == firefox.desktop ]] \
+      && ok "firefox is the default browser" || miss "firefox is not the default browser"
+  fi
+
+  echo
+  if (( bad )); then
+    printf '\033[1;31m%d thing(s) missing.\033[0m Run ./install.sh to fix.\n' "$bad"
+    return 1
+  fi
+  printf '\033[1;32mEverything is in place.\033[0m\n'
+}
+
+if (( CHECK_ONLY )); then check; exit; fi
 
 # 1. packages -----------------------------------------------------------------
 if (( DO_PKGS )); then
   say "Installing packages from packages/pacman.txt"
   # shellcheck disable=SC2046
   sudo pacman -Syu --needed --noconfirm $(list "$DOT/packages/pacman.txt")
+fi
+
+# 1b. AUR (yay, then everything in aur.txt) ------------------------------------
+if (( DO_AUR )); then
+  if ! command -v yay >/dev/null; then
+    say "Bootstrapping yay (AUR helper)"
+    tmp=$(mktemp -d)
+    git clone --depth 1 https://aur.archlinux.org/yay-bin.git "$tmp/yay-bin"
+    (cd "$tmp/yay-bin" && makepkg -si --noconfirm)
+    rm -rf "$tmp"
+  fi
+  say "Installing AUR packages from packages/aur.txt"
+  # shellcheck disable=SC2046
+  yay -S --needed --noconfirm --answerdiff None --answerclean None $(list "$DOT/packages/aur.txt")
 fi
 
 # 2. symlink dotfiles ---------------------------------------------------------
@@ -58,7 +146,7 @@ while IFS= read -r -d '' f; do
 done < <(find . -type f -print0)
 cd - >/dev/null
 
-# 3. services -----------------------------------------------------------------
+# 3. services, /etc files, timezone, shell -------------------------------------
 if (( DO_SVCS )); then
   say "Enabling services from packages/services.txt"
   while read -r unit; do
@@ -70,16 +158,28 @@ if (( DO_SVCS )); then
     sudo ufw default allow outgoing >/dev/null
     sudo ufw --force enable >/dev/null && echo "  ufw on"
   fi
-fi
 
-# 3b. system config files (system/etc/... -> /etc/...) -------------------------
-if (( DO_SVCS )) && [[ -d "$DOT/system" ]]; then
-  say "Copying system config files into /etc"
-  cd "$DOT/system"
-  while IFS= read -r -d '' f; do
-    sudo install -Dm644 "$f" "/${f#./}" && echo "  installed /${f#./}"
-  done < <(find . -type f -print0)
-  cd - >/dev/null
+  if [[ -d "$DOT/system" ]]; then
+    say "Copying system config files into /etc"
+    cd "$DOT/system"
+    while IFS= read -r -d '' f; do
+      if ! cmp -s "$f" "/${f#./}"; then
+        sudo install -Dm644 "$f" "/${f#./}" && echo "  installed /${f#./}"
+      fi
+    done < <(find . -type f -print0)
+    cd - >/dev/null
+  fi
+
+  if [[ $(timedatectl show -p Timezone --value) != "$TIMEZONE" ]]; then
+    say "Setting timezone to $TIMEZONE"
+    sudo timedatectl set-timezone "$TIMEZONE"
+  fi
+  sudo timedatectl set-ntp true
+
+  if [[ -x $SHELL_BIN && $(getent passwd "$USER" | cut -d: -f7) != "$SHELL_BIN" ]]; then
+    say "Changing login shell to $SHELL_BIN"
+    sudo chsh -s "$SHELL_BIN" "$USER"
+  fi
 fi
 
 # 4. Claude Code --------------------------------------------------------------
@@ -88,11 +188,22 @@ if (( DO_CLAUDE )) && ! command -v claude >/dev/null && [[ ! -x "$HOME/.local/bi
   curl -fsSL https://claude.ai/install.sh | bash
 fi
 
-# 5. apply now if we're inside X ---------------------------------------------
+# 5. desktop prefs (dark mode for GTK4/portal apps, default browser) -----------
+if command -v gsettings >/dev/null; then
+  gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
+  gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark' 2>/dev/null || true
+  gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark' 2>/dev/null || true
+fi
+if [[ -n "${DISPLAY:-}" ]] && command -v firefox >/dev/null; then
+  xdg-settings set default-web-browser firefox.desktop 2>/dev/null || true
+fi
+
+# 6. apply now if we're inside X ---------------------------------------------
 if [[ -n "${DISPLAY:-}" ]]; then
   say "Reloading X resources and i3"
   xrdb -merge "$HOME/.Xresources" 2>/dev/null || true
   i3-msg restart >/dev/null 2>&1 || true
 fi
 
-say "Done. Log out and back in (or reboot) if anything looks off."
+check || true
+say "Done. Log out and back in (or reboot) for the new shell and /etc files."

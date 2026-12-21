@@ -90,3 +90,11 @@ and the i3 config backup. Times are local (EST).
 - The i3 `setxkbmap` line (entry 8) was in place, but Caps was back to normal after the laptop woke from suspend at 19:56. i3 had started at 04:14 and never re-ran the line.
 - Cause: `setxkbmap` changes the keyboards present at that moment. When X re-adds a keyboard (after resume, or a USB/Bluetooth one plugged in), it gets the X server's defaults from `/etc/X11/xorg.conf.d/00-keyboard.conf`, which don't include `ctrl:nocaps`.
 - Fix: `/etc/X11/xorg.conf.d/10-keyboard-caps.conf` (in `system/`) sets `ctrl:nocaps` as the server default for every keyboard. The i3 line stays, so a running session can be fixed without restarting X.
+
+### 13. Apps, zsh, dark theme, 12-hour clock, `--check` (Dec 20)
+- Discord and zsh had been installed by hand (19:57, 20:03) but weren't in the package list. Added both.
+- **VS Code:** official Microsoft build, `visual-studio-code-bin` from the AUR. New `packages/aur.txt`; `install.sh` bootstraps `yay` (from `yay-bin`) and installs that list.
+- **zsh:** `home/.zshrc` with history, completion, the same colors as the i3 theme in the prompt (plus git branch), autosuggestions and syntax highlighting (pacman plugins). `install.sh` makes zsh the login shell with `sudo chsh`.
+- **Theme:** Adwaita-dark GTK theme (`gnome-themes-extra`), Papirus-Dark icons, `noto-fonts-emoji`. Set in `~/.config/gtk-3.0` and `gtk-4.0/settings.ini`, `~/.gtkrc-2.0`, plus `gsettings color-scheme prefer-dark` so Firefox and GTK4 apps go dark too.
+- **Bar clock:** i3status shows `Sun Dec 20  8:07 PM`, pinned to America/New_York. `install.sh` also sets the system timezone to that.
+- **`install.sh --check`:** changes nothing, lists what's missing, and flags packages installed by hand that aren't in the lists. The normal run ends with the same check.

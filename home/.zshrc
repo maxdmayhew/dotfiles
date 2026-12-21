@@ -1,0 +1,54 @@
+# ~/.zshrc  (symlinked from ~/dotfiles/home/.zshrc)
+
+export PATH="$HOME/.local/bin:$PATH"
+export EDITOR=vim
+
+# --- history ---
+HISTFILE=~/.zsh_history
+HISTSIZE=50000
+SAVEHIST=50000
+setopt share_history hist_ignore_all_dups hist_ignore_space hist_reduce_blanks
+
+# --- general ---
+setopt autocd interactive_comments no_beep
+# Ctrl+W / Ctrl+Backspace stop at / . - like bash does
+WORDCHARS='*?_[]~=&;!#$%^(){}<>'
+
+# --- completion ---
+autoload -Uz compinit && compinit
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'     # case-insensitive
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+
+# --- keys (emacs style, like bash) ---
+bindkey -e
+bindkey '^[[1;5D' backward-word        # Ctrl+Left
+bindkey '^[[1;5C' forward-word         # Ctrl+Right
+bindkey '^[[H'    beginning-of-line    # Home
+bindkey '^[[F'    end-of-line          # End
+bindkey '^[[3~'   delete-char          # Delete
+bindkey '^[[3;5~' kill-word            # Ctrl+Delete
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+bindkey '^[[A' up-line-or-beginning-search     # Up: history matching what's typed
+bindkey '^[[B' down-line-or-beginning-search
+
+# --- aliases ---
+alias ls='ls --color=auto'
+alias ll='ls -lah'
+alias grep='grep --color=auto'
+
+# --- prompt: user@host dir (git branch) ---
+autoload -Uz vcs_info
+precmd() { vcs_info }
+zstyle ':vcs_info:git:*' formats ' %F{#e6762c}(%b)%f'
+setopt prompt_subst
+PROMPT='%F{#4a86c8}%n@%m%f %F{#d3d3d3}%~%f${vcs_info_msg_0_} %(?.%F{#6ad04a}.%F{#e05252})%#%f '
+
+# --- plugins (from pacman; skipped if missing) ---
+for p in /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh \
+         /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh; do
+  [[ -r $p ]] && source "$p"
+done
+ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#555555'
