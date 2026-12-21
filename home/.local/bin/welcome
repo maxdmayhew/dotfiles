@@ -25,7 +25,7 @@ if [[ ! -e $STATE/welcomed ]]; then
   card $'\uf021' "Update system" \
     "When you have internet, click to update the system." "alacritty -e bash -c 'yay -Syu; read -rsn1 -p Done.'"
   card $'\uf11c' "Learn keybindings" \
-    $'Super + K for the cheatsheet.\nAlt + D for the app launcher.\nSuper + Space for the system menu.'
+    $'Super + K for the cheatsheet.\nAlt + D for the app launcher.\nAlt + Space for the system menu.'
   touch "$STATE/welcomed"
 fi
 wait

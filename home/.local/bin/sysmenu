@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# sysmenu: a nested system menu on Super+Space (rofi), in the spirit of Omarchy's.
+# sysmenu: a nested system menu on Alt+Space (rofi), in the spirit of Omarchy's.
 # Each menu is a list; picking an item opens a submenu or runs a command.
 # Esc in a submenu goes back to the main menu; Esc in the main menu closes it.
 #   sysmenu            main menu

@@ -164,3 +164,6 @@ and the i3 config backup. Times are local (EST).
 - Why: tap-to-click stopped working twice (once after resume, once after a plain reboot), even though X had `Tapping` on. The cursor still moved, but taps were lost until `sudo modprobe -r psmouse` then `sudo modprobe psmouse` (run separately) reloaded the driver. The X config (`30-touchpad.conf`) was fine.
 - Takes effect after `install.sh` + reboot. Check: `cat /sys/module/psmouse/parameters/synaptics_intertouch` prints `0`.
 - If tracking feels worse, delete the file (and `/etc/modprobe.d/psmouse.conf`) to revert. If taps still break, the fallback is a systemd unit that reloads psmouse after boot and resume.
+
+### 26. System menu on Alt+Space (Dec 21)
+- `sysmenu` (rofi) now opens with **Alt+Space** instead of Super+Space. i3's `focus mode_toggle` (switch focus between tiled and floating windows), which was on Alt+Space, moved to **Super+Space**.

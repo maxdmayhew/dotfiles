@@ -1,4 +1,4 @@
-/* sysmenu look (Super+Space, Super+K): Omarchy-style menu in the i3 colors.
+/* sysmenu look (Alt+Space, Super+K): Omarchy-style menu in the i3 colors.
    Glyph icons need ttf-dejavu-nerd. The app launcher keeps launcher.rasi's look. */
 @theme "/dev/null"
 

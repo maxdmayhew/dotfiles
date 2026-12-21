@@ -1,4 +1,4 @@
-/* rofi settings. Look: launcher.rasi ($mod+d); sysmenu.rasi (Super+Space) is passed with -theme */
+/* rofi settings. Look: launcher.rasi ($mod+d); sysmenu.rasi (Alt+Space) is passed with -theme */
 configuration {
     modi:               "drun,run,window";
     show-icons:         true;
