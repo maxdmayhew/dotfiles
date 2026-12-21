@@ -1,10 +1,10 @@
 # ~/.zshrc  (symlinked from ~/code/dotfiles/home/.zshrc)
 
 export PATH="$HOME/.local/bin:$PATH"
-# VS Code is the editor (git commit, sudoedit, ...); --wait: they continue once you
+# Zed is the editor (git commit, sudoedit, ...); --wait: they continue once you
 # close the tab. Without a desktop (Ctrl+Alt+F2 console, ssh) fall back to vim.
-if [[ -n $DISPLAY ]] && (( $+commands[code] )); then
-  export EDITOR="code --wait"
+if [[ -n $DISPLAY ]] && (( $+commands[zeditor] )); then
+  export EDITOR="zeditor --wait"
 else
   export EDITOR=vim
 fi

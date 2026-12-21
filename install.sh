@@ -9,7 +9,7 @@
 #
 # Flags:
 #   --no-packages   skip pacman + AUR installs
-#   --no-aur        skip AUR installs (yay, VS Code)
+#   --no-aur        skip AUR installs (yay, ddev)
 #   --no-services   skip systemd units, /etc files, timezone, login shell
 #   --no-claude     skip installing Claude Code
 #   --links-only    skip all of the above, just symlink dotfiles
@@ -34,19 +34,19 @@ done
 say()  { printf '\n\033[1;34m==>\033[0m %s\n' "$*"; }
 list() { grep -vE '^\s*(#|$)' "$1"; }
 
-# text and code files that open in VS Code (html stays with Firefox)
-CODE_DESKTOP=com.microsoft.VSCode.desktop
+# text and code files that open in Zed (html stays with Firefox)
+EDITOR_DESKTOP=dev.zed.Zed.desktop
 TEXT_TYPES=(text/plain text/markdown text/css text/csv text/javascript text/rust
   text/x-c text/x-c++ text/x-chdr text/x-csrc text/x-c++hdr text/x-c++src text/x-go
   text/x-java text/x-log text/x-lua text/x-makefile text/x-patch text/x-python
   text/x-python3 text/x-tex application/json application/sql application/toml
   application/typescript application/x-php application/x-ruby application/x-shellscript
   application/xml application/yaml application/x-zerosize inode/x-empty)
-# prints the types above that don't open in VS Code yet
-not_code() {
+# prints the types above that don't open in Zed yet
+not_editor() {
   local t
   for t in "${TEXT_TYPES[@]}"; do
-    [[ $(xdg-mime query default "$t" 2>/dev/null) == "$CODE_DESKTOP" ]] || echo "$t"
+    [[ $(xdg-mime query default "$t" 2>/dev/null) == "$EDITOR_DESKTOP" ]] || echo "$t"
   done
 }
 
@@ -119,7 +119,7 @@ summary() {
   fi
 
   if command -v xdg-mime >/dev/null; then
-    [[ -z $(not_code) ]] && ok "VS Code opens text files" || miss "not opening in VS Code:" $(not_code)
+    [[ -z $(not_editor) ]] && ok "Zed opens text files" || miss "not opening in Zed:" $(not_editor)
   fi
 
   echo
@@ -255,10 +255,10 @@ fi
 if [[ -n "${DISPLAY:-}" ]] && command -v firefox >/dev/null; then
   xdg-settings set default-web-browser firefox.desktop 2>/dev/null || true
 fi
-if command -v xdg-mime >/dev/null && [[ -f /usr/share/applications/$CODE_DESKTOP ]]; then
-  types=$(not_code)
+if command -v xdg-mime >/dev/null && [[ -f /usr/share/applications/$EDITOR_DESKTOP ]]; then
+  types=$(not_editor)
   # shellcheck disable=SC2086
-  [[ -z $types ]] || xdg-mime default "$CODE_DESKTOP" $types
+  [[ -z $types ]] || xdg-mime default "$EDITOR_DESKTOP" $types
 fi
 
 # 6. apply now if we're inside X ---------------------------------------------

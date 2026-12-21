@@ -69,10 +69,10 @@ need() {  # need <command> <package>
   return 1
 }
 
-# edit <file>... : open in VS Code
+# edit <file>... : open in Zed (its command is `zeditor` on Arch)
 # edit_then <command> <file>... : same, then run the command once the tab is closed
-edit()      { need code visual-studio-code-bin && code "$@" >/dev/null 2>&1 & }
-edit_then() { local c=$1; shift; { need code visual-studio-code-bin && code --wait "$@" && eval "$c"; } >/dev/null 2>&1 & }
+edit()      { need zeditor zed && zeditor "$@" >/dev/null 2>&1 & }
+edit_then() { local c=$1; shift; { need zeditor zed && zeditor --wait "$@" && eval "$c"; } >/dev/null 2>&1 & }
 
 browse() { xdg-open "$1" >/dev/null 2>&1 & }
 
@@ -208,12 +208,12 @@ style() {
 # --- Setup / Install / Remove / Update / System ----------------------------------
 setup() {
   case $(menu "Setup" "wifi|Wi-Fi" "bluetooth|Bluetooth" "audio|Audio" \
-      "terminal|Shell (zsh)" "code|Dotfiles in VS Code") in
+      "terminal|Shell (zsh)" "code|Dotfiles in Zed") in
     Wi-Fi)     term "nmtui" ;;
     Bluetooth) term "bluetoothctl" ;;
     Audio)     term "wpctl status; echo; echo 'Set default output: wpctl set-default <id>'; exec bash" ;;
     Shell*)    edit ~/.zshrc ;;
-    Dotfiles*) code "$DOT" ;;
+    Dotfiles*) edit "$DOT" ;;
     *) return 1 ;;
   esac
 }

@@ -20,7 +20,7 @@ again, and it applies whatever isn't in place yet. Steps that are already done
 are skipped (no pacman run if nothing is missing, no sudo prompts for services
 that are already enabled), so a re-run takes a few seconds. It:
 - installs anything missing from `packages/pacman.txt`
-- installs `yay` and anything missing from `packages/aur.txt` (VS Code)
+- installs `yay` and anything missing from `packages/aur.txt` (ddev)
 - symlinks every file under `home/` into `~`, and backs up anything it would
   overwrite to `~/.dotfiles-backup/<timestamp>/`
 - enables the units in `packages/services.txt` and turns on ufw

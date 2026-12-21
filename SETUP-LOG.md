@@ -182,3 +182,8 @@ and the i3 config backup. Times are local (EST).
 - `.zshrc`: `EDITOR` / `VISUAL` are `code --wait` (git commit, sudoedit), or vim when there's no desktop (Ctrl+Alt+F2 console, ssh).
 - `install.sh` points text and code file types at VS Code with `xdg-mime` (html stays with Firefox) and checks it in the summary.
 - `sysmenu`: Style and Setup > Shell open configs straight in VS Code. i3 reloads, and dunst restarts, once you close the file's tab.
+
+### 31. Zed replaces VS Code (Dec 21)
+- For performance: Zed is a native app, VS Code is Electron. `zed` added to `packages/pacman.txt`, `visual-studio-code-bin` removed from `packages/aur.txt`. The command is `zeditor` on Arch.
+- `EDITOR` / `VISUAL`, text file types and the `sysmenu` edit entries all point at Zed now (still vim without a desktop).
+- On a machine that has VS Code: run `install.sh`, then `sudo pacman -Rns visual-studio-code-bin`. Its settings stay in `~/.config/Code` and `~/.vscode`.

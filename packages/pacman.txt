@@ -104,7 +104,8 @@ smartmontools
 xdg-utils
 firefox
 
-# --- apps (VS Code comes from the AUR: packages/aur.txt) ---
+# --- apps ---
+zed
 discord
 
 # --- dev: containers + local HTTPS (ddev itself is in aur.txt) ---
