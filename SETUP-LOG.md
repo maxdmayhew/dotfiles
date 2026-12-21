@@ -98,3 +98,7 @@ and the i3 config backup. Times are local (EST).
 - **Theme:** Adwaita-dark GTK theme (`gnome-themes-extra`), Papirus-Dark icons, `noto-fonts-emoji`. Set in `~/.config/gtk-3.0` and `gtk-4.0/settings.ini`, `~/.gtkrc-2.0`, plus `gsettings color-scheme prefer-dark` so Firefox and GTK4 apps go dark too.
 - **Bar clock:** i3status shows `Sun Dec 20  8:07 PM`, pinned to America/New_York. `install.sh` also sets the system timezone to that.
 - **Summary at the end of every `install.sh` run:** lists what's in place, what's missing, and packages installed by hand that aren't in the lists. Re-runs skip finished steps (no pacman/yay if nothing is missing, no sudo for services already enabled), so it's quick to run again after each change. (There was briefly a `--check` dry-run flag; dropped because you'd rather just run the script.)
+
+### 14. GitHub (Dec 20)
+- Added `github-cli` (`gh`) to the package list and `home/.gitconfig` (name, email, `main` as default branch, and git uses `gh`'s login for github.com).
+- Log in once per laptop with `gh auth login` (interactive, so it isn't in `install.sh`).

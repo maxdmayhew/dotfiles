@@ -1,0 +1,16 @@
+[user]
+	name = max mayhew
+	email = maxdmayhew@gmail.com
+[init]
+	defaultBranch = main
+[pull]
+	rebase = true
+[push]
+	autoSetupRemote = true
+# use the GitHub CLI's login for https://github.com (after `gh auth login`)
+[credential "https://github.com"]
+	helper =
+	helper = !/usr/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper =
+	helper = !/usr/bin/gh auth git-credential
