@@ -79,3 +79,9 @@ and the i3 config backup. Times are local (EST).
 - Fix: turn on the X server's `TearFree` option in `/etc/X11/xorg.conf.d/20-modesetting.conf` (kept in this repo under `system/`).
 - `install.sh` now copies everything under `system/` into `/etc` (needs sudo; skipped with `--no-services`).
 - Takes effect after restarting X (log out and back in, or reboot).
+
+### 11. Touchpad tap to click (Dec 20)
+- libinput leaves tapping off by default.
+- Fix: `/etc/X11/xorg.conf.d/30-touchpad.conf` (kept in this repo under `system/`) turns on `Tapping`, with 1/2/3-finger taps = left/right/middle click.
+- Added `xf86-input-libinput` to `packages/pacman.txt` (was already installed here).
+- Takes effect after restarting X.

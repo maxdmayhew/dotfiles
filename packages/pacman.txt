@@ -47,6 +47,7 @@ xf86-video-nouveau
 xorg-server
 xorg-xinit
 xorg-xrdb
+xf86-input-libinput
 i3-wm
 i3status
 i3blocks
