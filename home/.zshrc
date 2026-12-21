@@ -1,7 +1,9 @@
-# ~/.zshrc  (symlinked from ~/dotfiles/home/.zshrc)
+# ~/.zshrc  (symlinked from ~/code/dotfiles/home/.zshrc)
 
 export PATH="$HOME/.local/bin:$PATH"
 export EDITOR=vim
+# ssh-agent runs as a systemd user service (install.sh enables it)
+export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
 
 # --- history ---
 HISTFILE=~/.zsh_history

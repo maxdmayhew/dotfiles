@@ -118,3 +118,8 @@ and the i3 config backup. Times are local (EST).
 - GitHub Desktop stores its login in the Secret Service, so `gnome-keyring` (the daemon) and `seahorse` (a GUI to manage it) are now in `packages/pacman.txt`. A "Default keyring" was created in `~/.local/share/keyrings/`. It's a secret, so it isn't in this repo; each laptop makes its own the first time an app asks.
 - GitHub Desktop changed `home/.gitconfig`: name is now `max mayhew`, plus a `git-lfs` filter. Added `git-lfs` to the package list so the filter works from the command line too (GitHub Desktop bundles its own copy).
 - The login screen is cosmic-greeter, which doesn't unlock gnome-keyring at login. Expect a keyring password prompt the first time an app needs it after each login.
+
+### 19. Moved to ~/code/dotfiles; GitHub over SSH (Dec 21)
+- This repo now lives at `~/code/dotfiles`, merged into the old `maxdmayhew/dotfiles` GitHub repo. The old macOS files are in `archive/`. Symlinks in `~` were re-pointed here.
+- Dropped GitHub Desktop: it couldn't see some work repos (orgs can block its OAuth app). Removed from `packages/aur.txt`.
+- Git now uses SSH for everything: `home/.gitconfig` rewrites `https://github.com/` to `git@github.com:` (replacing the `gh` credential helper), and `home/.ssh/config` points github.com at `~/.ssh/id_ed25519`. `ssh-agent.socket` is enabled as a systemd user service and `SSH_AUTH_SOCK` is set in `.zshrc`. Make the key and add it to GitHub once per laptop (README, "GitHub over SSH").

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rebuild my Arch + i3 setup on a fresh laptop.
 #
-#   git clone <this repo> ~/dotfiles && ~/dotfiles/install.sh
+#   git clone https://github.com/maxdmayhew/dotfiles ~/code/dotfiles && ~/code/dotfiles/install.sh
 #
 # Re-run it whenever you change something in this repo: steps that are already
 # done are skipped, existing files are backed up before being replaced with
@@ -82,6 +82,11 @@ summary() {
 
   shell=$(getent passwd "$USER" | cut -d: -f7)
   [[ $shell == "$SHELL_BIN" ]] && ok "login shell $shell" || miss "login shell is $shell, want $SHELL_BIN"
+
+  systemctl --user is-enabled --quiet ssh-agent.socket 2>/dev/null \
+    && ok "ssh-agent (user service) enabled" || miss "ssh-agent.socket not enabled (systemctl --user enable --now ssh-agent.socket)"
+  [[ -f $HOME/.ssh/id_ed25519 ]] && ok "ssh key ~/.ssh/id_ed25519" \
+    || miss "no ssh key: ssh-keygen -t ed25519, then add ~/.ssh/id_ed25519.pub at github.com/settings/keys"
 
   if command -v claude >/dev/null || [[ -x "$HOME/.local/bin/claude" ]]; then ok "claude installed"
   else miss "claude not installed"; fi
@@ -186,6 +191,12 @@ if (( DO_SVCS )); then
     say "Changing login shell to $SHELL_BIN"
     sudo chsh -s "$SHELL_BIN" "$USER"
   fi
+fi
+
+# 3b. ssh: private ~/.ssh, ssh-agent as a user service (no sudo) --------------
+chmod 700 "$HOME/.ssh" 2>/dev/null || true
+if ! systemctl --user is-enabled --quiet ssh-agent.socket 2>/dev/null; then
+  systemctl --user enable --now ssh-agent.socket && echo "  enabled ssh-agent.socket (user)"
 fi
 
 # 4. Claude Code --------------------------------------------------------------

@@ -7,13 +7,10 @@
 	rebase = true
 [push]
 	autoSetupRemote = true
-# use the GitHub CLI's login for https://github.com (after `gh auth login`)
-[credential "https://github.com"]
-	helper =
-	helper = !/usr/bin/gh auth git-credential
-[credential "https://gist.github.com"]
-	helper =
-	helper = !/usr/bin/gh auth git-credential
+# GitHub over SSH only: https://github.com/... URLs are fetched via git@github.com:
+# (one SSH key covers personal and work repos; see README "GitHub over SSH")
+[url "git@github.com:"]
+	insteadOf = https://github.com/
 [filter "lfs"]
 	process = git-lfs filter-process
 	required = true
