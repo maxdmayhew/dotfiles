@@ -187,3 +187,7 @@ and the i3 config backup. Times are local (EST).
 - For performance: Zed is a native app, VS Code is Electron. `zed` added to `packages/pacman.txt`, `visual-studio-code-bin` removed from `packages/aur.txt`. The command is `zeditor` on Arch.
 - `EDITOR` / `VISUAL`, text file types and the `sysmenu` edit entries all point at Zed now (still vim without a desktop).
 - On a machine that has VS Code: run `install.sh`, then `sudo pacman -Rns visual-studio-code-bin`. Its settings stay in `~/.config/Code` and `~/.vscode`.
+
+### 32. Memory in polybar + btop (Dec 21)
+- New `memory` module next to CPU: memory in use, red above 85% (CPU does the same).
+- Clicking CPU or memory opens `btop` in a terminal (`home/.config/polybar/monitor.sh`), or htop if btop isn't installed. Added `btop` to `packages/pacman.txt`.

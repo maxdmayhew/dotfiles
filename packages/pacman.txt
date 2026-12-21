@@ -98,6 +98,7 @@ wget
 vim
 nano
 htop
+btop
 fastfetch
 openssh
 smartmontools
