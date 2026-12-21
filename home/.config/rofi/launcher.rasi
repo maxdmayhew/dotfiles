@@ -1,0 +1,53 @@
+/* $mod+d app launcher look: wofi-style, i3 colors.
+   Starts from an empty theme so rofi's built-in light theme doesn't mix in. */
+@theme "/dev/null"
+
+* {
+    bg:      #1c1c1cee;
+    bg-alt:  #2b2b2b;
+    fg:      #d3d3d3;
+    dim:     #7a7a7a;
+    accent:  #4a86c8;
+
+    background-color: transparent;
+    text-color:       @fg;
+}
+
+window {
+    width:            600px;
+    location:         center;
+    background-color: @bg;
+    border:           2px;
+    border-color:     @accent;
+    border-radius:    12px;
+    padding:          14px;
+}
+
+mainbox  { spacing: 12px; children: [ inputbar, listview ]; }
+
+inputbar {
+    background-color: @bg-alt;
+    border-radius:    8px;
+    padding:          10px 12px;
+    spacing:          8px;
+    children:         [ prompt, entry ];
+}
+prompt   { text-color: @accent; }
+entry    { placeholder: "Search..."; placeholder-color: @dim; cursor: text; }
+
+listview {
+    lines:     8;
+    columns:   1;
+    spacing:   4px;
+    scrollbar: false;
+    fixed-height: false;
+}
+
+element {
+    padding:       8px 10px;
+    spacing:       10px;
+    border-radius: 8px;
+}
+element selected.normal { background-color: @accent; text-color: #ffffff; }
+element-icon { size: 24px; vertical-align: 0.5; }
+element-text { vertical-align: 0.5; text-color: inherit; highlight: bold; }
