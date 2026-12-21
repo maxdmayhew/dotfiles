@@ -88,6 +88,12 @@ summary() {
   [[ -f $HOME/.ssh/id_ed25519 ]] && ok "ssh key ~/.ssh/id_ed25519" \
     || miss "no ssh key: ssh-keygen -t ed25519, then add ~/.ssh/id_ed25519.pub at github.com/settings/keys"
 
+  id -nG "$USER" | grep -qw docker && ok "$USER in docker group" \
+    || miss "$USER not in docker group (re-run install.sh, then log out/in)"
+  systemctl is-active --quiet docker.service && ok "docker running" || miss "docker.service not running"
+  if command -v mkcert >/dev/null && [[ -f "$(mkcert -CAROOT)/rootCA.pem" ]]; then ok "mkcert CA installed"
+  else miss "mkcert CA not installed (mkcert -install)"; fi
+
   if command -v claude >/dev/null || [[ -x "$HOME/.local/bin/claude" ]]; then ok "claude installed"
   else miss "claude not installed"; fi
 
@@ -179,6 +185,15 @@ if (( DO_SVCS )); then
     cd - >/dev/null
   fi
 
+  # docker without sudo (takes effect at next login, or `newgrp docker`)
+  if getent group docker >/dev/null && ! id -nG "$USER" | grep -qw docker; then
+    say "Adding $USER to the docker group"
+    sudo usermod -aG docker "$USER"
+  fi
+  if systemctl is-enabled --quiet docker.service 2>/dev/null && ! systemctl is-active --quiet docker.service; then
+    sudo systemctl start docker.service && echo "  started docker.service"
+  fi
+
   if [[ $(timedatectl show -p Timezone --value) != "$TIMEZONE" ]]; then
     say "Setting timezone to $TIMEZONE"
     sudo timedatectl set-timezone "$TIMEZONE"
@@ -197,6 +212,12 @@ fi
 chmod 700 "$HOME/.ssh" 2>/dev/null || true
 if ! systemctl --user is-enabled --quiet ssh-agent.socket 2>/dev/null; then
   systemctl --user enable --now ssh-agent.socket && echo "  enabled ssh-agent.socket (user)"
+fi
+
+# 3c. mkcert local CA, so ddev's https://*.ddev.site works in Firefox ----------
+if command -v mkcert >/dev/null && [[ ! -f "$(mkcert -CAROOT)/rootCA.pem" ]]; then
+  say "Installing mkcert local CA (for ddev HTTPS)"
+  mkcert -install
 fi
 
 # 4. Claude Code --------------------------------------------------------------

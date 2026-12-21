@@ -135,3 +135,8 @@ and the i3 config backup. Times are local (EST).
 - Added `maim` and `xdotool` (screenshots) and `dunst` (notifications) to `packages/pacman.txt`.
 - Restyled to look like Omarchy's menu in the i3 colors (`home/.config/rofi/sysmenu.rasi`): narrow box with a square 2px blue border, a search line on top, and a Nerd Font glyph in blue before each label instead of app icons. The selected row turns blue on dark grey. The glyphs come from `ttf-dejavu-nerd` (the same DejaVu Sans Mono, plus icons), now in `packages/pacman.txt`. The app launcher on `$mod+d` keeps its own look.
 - Fix: rofi was mixing its built-in light theme into ours, so rows kept the stock beige/teal colors. Both looks now start with `@theme "/dev/null"`. The launcher's look moved out of `config.rasi` into `launcher.rasi` (config.rasi now holds only settings plus `@theme "launcher"`), so `-theme sysmenu.rasi` fully replaces it for the Super+Space menu.
+
+## 2026-12-21 — Docker + DDEV (for the Emory Libraries Drupal site)
+- Added `docker`, `docker-buildx`, `docker-compose`, `mkcert`, `nss` to `packages/pacman.txt`, `ddev-bin` to `packages/aur.txt`, `docker.service` to `packages/services.txt`.
+- `install.sh` now adds you to the `docker` group, starts docker if it's enabled but not running, and runs `mkcert -install` once (local CA so `https://*.ddev.site` is trusted). The summary checks all three.
+- The docker group only takes effect after logging out and back in (or `newgrp docker` in one shell).

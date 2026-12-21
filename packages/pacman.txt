@@ -107,3 +107,10 @@ firefox
 
 # --- apps (VS Code comes from the AUR: packages/aur.txt) ---
 discord
+
+# --- dev: containers + local HTTPS (ddev itself is in aur.txt) ---
+docker
+docker-buildx
+docker-compose
+mkcert
+nss

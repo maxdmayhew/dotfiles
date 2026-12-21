@@ -1,3 +1,4 @@
 # AUR packages, installed with yay (--needed). yay-bin bootstraps yay itself.
 yay-bin
 visual-studio-code-bin
+ddev-bin
