@@ -69,6 +69,11 @@ need() {  # need <command> <package>
   return 1
 }
 
+# edit <file>... : open in VS Code
+# edit_then <command> <file>... : same, then run the command once the tab is closed
+edit()      { need code visual-studio-code-bin && code "$@" >/dev/null 2>&1 & }
+edit_then() { local c=$1; shift; { need code visual-studio-code-bin && code --wait "$@" && eval "$c"; } >/dev/null 2>&1 & }
+
 browse() { xdg-open "$1" >/dev/null 2>&1 & }
 
 # --- Learn ---------------------------------------------------------------------
@@ -192,10 +197,10 @@ style() {
   case $(menu "Style" "image|Wallpaper" "palette|i3 colors and gaps" "terminal|Terminal (alacritty)" \
       "search|Launcher and menu (rofi)" "palette|Notifications (dunst)") in
     Wallpaper)      wallpaper ;;
-    "i3 colors"*)   term "\${EDITOR:-vim} ~/.config/i3/config && i3-msg reload >/dev/null" ;;
-    Terminal*)      term "\${EDITOR:-vim} ~/.config/alacritty/alacritty.toml" ;;
-    Launcher*)      term "\${EDITOR:-vim} ~/.config/rofi/launcher.rasi ~/.config/rofi/sysmenu.rasi" ;;
-    Notifications*) term "\${EDITOR:-vim} ~/.config/dunst/dunstrc && pkill dunst" ;;
+    "i3 colors"*)   edit_then "i3-msg reload" ~/.config/i3/config ;;
+    Terminal*)      edit ~/.config/alacritty/alacritty.toml ;;
+    Launcher*)      edit ~/.config/rofi/launcher.rasi ~/.config/rofi/sysmenu.rasi ;;
+    Notifications*) edit_then "pkill dunst" ~/.config/dunst/dunstrc ;;
     *) return 1 ;;
   esac
 }
@@ -207,7 +212,7 @@ setup() {
     Wi-Fi)     term "nmtui" ;;
     Bluetooth) term "bluetoothctl" ;;
     Audio)     term "wpctl status; echo; echo 'Set default output: wpctl set-default <id>'; exec bash" ;;
-    Shell*)    term "\${EDITOR:-vim} ~/.zshrc" ;;
+    Shell*)    edit ~/.zshrc ;;
     Dotfiles*) code "$DOT" ;;
     *) return 1 ;;
   esac

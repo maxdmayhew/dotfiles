@@ -177,3 +177,8 @@ and the i3 config backup. Times are local (EST).
 ### 29. Type an app name in the system menu; Alt+Space also closes it (Dec 21)
 - Alt+Space now searches installed apps as well as the menu entries (rofi `combi` mode): type `firefox`, press Enter. It opens looking the same, with the apps listed below the menu entries.
 - **Alt+Space** closes rofi too, from any submenu; Esc in a submenu still goes back. Set with `kb-cancel` in `config.rasi`, and `pick()` in `sysmenu` for submenus, because i3 never sees the key while rofi has the keyboard.
+
+### 30. VS Code is the default editor (Dec 21)
+- `.zshrc`: `EDITOR` / `VISUAL` are `code --wait` (git commit, sudoedit), or vim when there's no desktop (Ctrl+Alt+F2 console, ssh).
+- `install.sh` points text and code file types at VS Code with `xdg-mime` (html stays with Firefox) and checks it in the summary.
+- `sysmenu`: Style and Setup > Shell open configs straight in VS Code. i3 reloads, and dunst restarts, once you close the file's tab.

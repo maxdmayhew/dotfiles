@@ -34,6 +34,22 @@ done
 say()  { printf '\n\033[1;34m==>\033[0m %s\n' "$*"; }
 list() { grep -vE '^\s*(#|$)' "$1"; }
 
+# text and code files that open in VS Code (html stays with Firefox)
+CODE_DESKTOP=com.microsoft.VSCode.desktop
+TEXT_TYPES=(text/plain text/markdown text/css text/csv text/javascript text/rust
+  text/x-c text/x-c++ text/x-chdr text/x-csrc text/x-c++hdr text/x-c++src text/x-go
+  text/x-java text/x-log text/x-lua text/x-makefile text/x-patch text/x-python
+  text/x-python3 text/x-tex application/json application/sql application/toml
+  application/typescript application/x-php application/x-ruby application/x-shellscript
+  application/xml application/yaml application/x-zerosize inode/x-empty)
+# prints the types above that don't open in VS Code yet
+not_code() {
+  local t
+  for t in "${TEXT_TYPES[@]}"; do
+    [[ $(xdg-mime query default "$t" 2>/dev/null) == "$CODE_DESKTOP" ]] || echo "$t"
+  done
+}
+
 # --- summary: what's in place and what isn't (changes nothing) ---------------
 summary() {
   local bad=0
@@ -100,6 +116,10 @@ summary() {
   if command -v xdg-settings >/dev/null && [[ -n "${DISPLAY:-}" ]]; then
     [[ $(xdg-settings get default-web-browser 2>/dev/null) == firefox.desktop ]] \
       && ok "firefox is the default browser" || miss "firefox is not the default browser"
+  fi
+
+  if command -v xdg-mime >/dev/null; then
+    [[ -z $(not_code) ]] && ok "VS Code opens text files" || miss "not opening in VS Code:" $(not_code)
   fi
 
   echo
@@ -234,6 +254,11 @@ if command -v gsettings >/dev/null; then
 fi
 if [[ -n "${DISPLAY:-}" ]] && command -v firefox >/dev/null; then
   xdg-settings set default-web-browser firefox.desktop 2>/dev/null || true
+fi
+if command -v xdg-mime >/dev/null && [[ -f /usr/share/applications/$CODE_DESKTOP ]]; then
+  types=$(not_code)
+  # shellcheck disable=SC2086
+  [[ -z $types ]] || xdg-mime default "$CODE_DESKTOP" $types
 fi
 
 # 6. apply now if we're inside X ---------------------------------------------

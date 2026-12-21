@@ -1,7 +1,14 @@
 # ~/.zshrc  (symlinked from ~/code/dotfiles/home/.zshrc)
 
 export PATH="$HOME/.local/bin:$PATH"
-export EDITOR=vim
+# VS Code is the editor (git commit, sudoedit, ...); --wait: they continue once you
+# close the tab. Without a desktop (Ctrl+Alt+F2 console, ssh) fall back to vim.
+if [[ -n $DISPLAY ]] && (( $+commands[code] )); then
+  export EDITOR="code --wait"
+else
+  export EDITOR=vim
+fi
+export VISUAL="$EDITOR"
 # ssh-agent runs as a systemd user service (install.sh enables it)
 export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
 
