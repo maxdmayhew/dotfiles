@@ -52,3 +52,6 @@ for p in /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh \
   [[ -r $p ]] && source "$p"
 done
 ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#555555'
+
+# --- system info on every new terminal (skipped if fastfetch isn't installed) ---
+[[ -o interactive ]] && (( $+commands[fastfetch] )) && fastfetch

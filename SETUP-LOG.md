@@ -102,3 +102,6 @@ and the i3 config backup. Times are local (EST).
 ### 14. GitHub (Dec 20)
 - Added `github-cli` (`gh`) to the package list and `home/.gitconfig` (name, email, `main` as default branch, and git uses `gh`'s login for github.com).
 - Log in once per laptop with `gh auth login` (interactive, so it isn't in `install.sh`).
+
+### 15. fastfetch on new terminals (Dec 20)
+- `home/.zshrc` runs `fastfetch` when an interactive shell starts. Used instead of neofetch, which was abandoned in 2024 and is no longer in the official repos. `fastfetch` was already in `packages/pacman.txt`.
