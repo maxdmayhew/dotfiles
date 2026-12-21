@@ -49,8 +49,8 @@ xorg-xinit
 xorg-xrdb
 xf86-input-libinput
 i3-wm
-i3status
-i3blocks
+polybar
+xorg-xrandr
 i3lock
 xss-lock
 dmenu

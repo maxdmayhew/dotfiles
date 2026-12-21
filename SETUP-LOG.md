@@ -148,3 +148,8 @@ and the i3 config backup. Times are local (EST).
 - **Notifications** (`home/.config/dunst/dunstrc`): cards in the top-right with a thin grey border, bold title, dark background. Left click runs the card's action, right click dismisses.
 - **Welcome cards at login** (`home/.local/bin/welcome`, started by i3): "Click to set up Wi-Fi" whenever you log in offline; "Update system" and "Learn keybindings" on the first login only (marker in `~/.local/state/sysmenu/welcomed`).
 - picom no longer dims rofi and dunst (they're never "focused", so `inactive-opacity` made them see-through).
+
+### 23. polybar top bar replaces i3bar + i3status (Dec 21)
+- `home/.config/polybar/config.ini`, started by `launch.sh` from i3 (`exec_always`, so an i3 reload restarts it; one bar per monitor via `xrandr`). Top of the screen, `#161616` like the old bar, DejaVu Sans Mono Nerd Font.
+- Left: Arch logo (click = system menu, right click = app launcher), i3 workspaces (current one white with a blue underline). Center: clock, same format as before (`Mon Dec 21  2:35 PM`); click for the full date with seconds. Right: tray (nm-applet), Bluetooth (click toggles, right click opens `bluetoothctl`; shows the connected device), Wi-Fi signal (click opens `nmtui`), volume (scroll to change, click to mute), CPU, battery (red under 15%, green animation while charging).
+- Removed the old bar: the `bar {}` block, `~/.config/i3status/config`, and `i3status` / `i3blocks` from `packages/pacman.txt`. Added `polybar` and `xorg-xrandr`. The volume keys no longer need to poke i3status (polybar updates live).
