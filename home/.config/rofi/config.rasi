@@ -12,6 +12,8 @@ configuration {
     sort:               true;
     sorting-method:     "fzf";
     terminal:           "alacritty";
+    /* rofi grabs the keyboard, so closing with the i3 shortcut is done here (Alt+Space added) */
+    kb-cancel:          "Escape,Control+g,Control+bracketleft,MouseSecondary,Alt+space";
 }
 
 @theme "launcher"

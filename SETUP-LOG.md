@@ -173,3 +173,7 @@ and the i3 config backup. Times are local (EST).
 
 ### 28. Fixed the polybar clock (Dec 21)
 - The bar showed `Mon Dec %-d  %-I:29 PM`: polybar doesn't support the no-padding codes `%-d` / `%-I`. Now uses `%e` and `%l`, which pad single digits with a space.
+
+### 29. Type an app name in the system menu; Alt+Space also closes it (Dec 21)
+- Alt+Space now searches installed apps as well as the menu entries (rofi `combi` mode): type `firefox`, press Enter. It opens looking the same, with the apps listed below the menu entries.
+- **Alt+Space** closes rofi too, from any submenu; Esc in a submenu still goes back. Set with `kb-cancel` in `config.rasi`, and `pick()` in `sysmenu` for submenus, because i3 never sees the key while rofi has the keyboard.

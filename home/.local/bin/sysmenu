@@ -2,6 +2,8 @@
 # sysmenu: a nested system menu on Alt+Space (rofi), in the spirit of Omarchy's.
 # Each menu is a list; picking an item opens a submenu or runs a command.
 # Esc in a submenu goes back to the main menu; Esc in the main menu closes it.
+# Alt+Space closes it from anywhere.
+# The main menu also searches installed apps: type "firefox", press Enter.
 #   sysmenu            main menu
 #   sysmenu keys       keybinding cheatsheet (Super+K)
 set -u
@@ -28,6 +30,16 @@ declare -A GLYPH=(
 )
 
 # --- helpers -----------------------------------------------------------------
+# pick: rofi -dmenu where Esc goes back but Alt+Space closes the whole menu
+# (exit code 10 = custom key 1; $$ is the main script even inside a subshell)
+pick() {
+  rofi -dmenu -kb-cancel "Escape,Control+g,Control+bracketleft,MouseSecondary" \
+    -kb-custom-1 "Alt+space" "$@"
+  local rc=$?
+  [[ $rc == 10 ]] && kill -TERM $$
+  return $rc
+}
+
 # menu "Title" "glyph|Label" ...  -> prints the chosen Label (empty on Esc)
 # The search box shows "Title…" as its hint, like Omarchy's "Go…".
 menu() {
@@ -37,7 +49,7 @@ menu() {
   i=$(for item in "$@"; do
         # searchable text is the plain label; the glyph is display-only
         printf "%s\0display\x1f%s    %s\n" "${item#*|}" "${GLYPH[${item%%|*}]:- }" "${item#*|}"
-      done | rofi -dmenu -i -markup-rows -no-custom -format i -theme "$THEME" \
+      done | pick -i -markup-rows -no-custom -format i -theme "$THEME" \
                -theme-str "listview { lines: $n; } entry { placeholder: \"$title…\"; }")
   [[ -n $i ]] && printf '%s\n' "${labels[$i]}"
 }
@@ -105,7 +117,7 @@ keys() {
   keylist \
   | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' \
   | awk -F'\t' '{ printf "<tt><b>%-22s</b></tt>  %s\n", $1, $2 }' \
-  | rofi -dmenu -i -markup-rows -no-custom -theme "$THEME" \
+  | pick -i -markup-rows -no-custom -theme "$THEME" \
       -theme-str 'window { width: 760px; } listview { lines: 20; spacing: 0; } element { padding: 5px 10px; } entry { placeholder: "Keybindings…"; }' >/dev/null
 }
 
@@ -170,7 +182,7 @@ wallpaper() {
     < <(find "$WALLS" "$HOME/.config/i3/wallpaper.png" -maxdepth 1 \
           \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) -print0 2>/dev/null)
   p=$(for f in "${pics[@]}"; do printf '%s\0icon\x1f%s\n' "$(basename "$f")" "$f"; done \
-      | rofi -dmenu -i -show-icons -no-custom -format i -theme "$THEME" \
+      | pick -i -show-icons -no-custom -format i -theme "$THEME" \
           -theme-str 'window { width: 520px; } element-icon { enabled: true; size: 64px; } entry { placeholder: "Wallpaper… (add more in ~/Pictures/Wallpapers)"; }')
   [[ -n $p ]] || return 1
   feh --no-fehbg --bg-fill "${pics[$p]}" && printf '%s\n' "${pics[$p]}" > "$STATE/wallpaper"
@@ -203,7 +215,7 @@ setup() {
 
 install_pkg() {
   local p
-  p=$(rofi -dmenu -theme "$THEME" \
+  p=$(pick -theme "$THEME" \
         -theme-str 'listview { enabled: false; } entry { placeholder: "Install package…"; }' </dev/null)
   [[ -n $p ]] || return 1
   term "yay -S $(printf %q "$p") && echo && echo 'Add it to ~/code/dotfiles/packages/pacman.txt (or aur.txt) so new laptops get it.'"
@@ -211,7 +223,7 @@ install_pkg() {
 
 remove_pkg() {
   local p
-  p=$(pacman -Qqe | rofi -dmenu -i -no-custom -theme "$THEME" \
+  p=$(pacman -Qqe | pick -i -no-custom -theme "$THEME" \
         -theme-str 'entry { placeholder: "Remove package…"; }')
   [[ -n $p ]] || return 1
   term "sudo pacman -Rns $(printf %q "$p") && echo && echo 'Remove it from ~/code/dotfiles/packages/*.txt too.'"
@@ -236,18 +248,48 @@ system_menu() {
   esac
 }
 
+# --- main menu: our entries first, then every installed app -----------------------
+MAIN=("apps|Apps" "learn|Learn" "trigger|Trigger" "style|Style" "setup|Setup"
+      "install|Install" "remove|Remove" "update|Update" "about|About" "system|System")
+
+# rofi script mode: called with no argument to list the entries, then with the
+# picked label. The pick goes to a file, because a submenu can only open once
+# this rofi has closed.
+main_rows() {
+  if [[ -n ${1:-} ]]; then printf '%s\n' "$1" > "$SYSMENU_PICK"; return; fi
+  local item
+  printf '\0markup-rows\x1ftrue\n\0no-custom\x1ftrue\n'
+  for item in "${MAIN[@]}"; do
+    printf '%s\0display\x1f%s    %s\n' "${item#*|}" "${GLYPH[${item%%|*}]}" "${item#*|}"
+  done
+}
+
+# prints the picked entry; empty on Esc or when an app was launched (rofi does that)
+main_menu() {
+  : > "$SYSMENU_PICK"
+  rofi -show combi -modi combi -combi-modi "menu:$SELF rows,drun" \
+    -combi-display-format "{text}" -drun-display-format "${GLYPH[window]}    {name}" \
+    -drun-match-fields name,generic,keywords -theme "$THEME" "$@" \
+    -theme-str "listview { lines: ${#MAIN[@]}; } entry { placeholder: \"Go… or type an app\"; }" >/dev/null
+  cat "$SYSMENU_PICK"
+}
+
 # --- entry point ----------------------------------------------------------------
 case ${1:-} in
   keys)     keys; exit ;;
   keylist)  keylist; exit ;;     # plain text, for testing
+  rows)     main_rows "${2:-}"; exit ;;   # called by rofi, see main_menu
 esac
 
-# main menu (submenus return 1 on Esc -> back here)
+SELF=$(realpath "$0")
+export SYSMENU_PICK
+SYSMENU_PICK=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/sysmenu.XXXXXX")
+trap 'rm -f "$SYSMENU_PICK"' EXIT
+
+# submenus return 1 on Esc -> back here
 while :; do
-  case $(menu "Go" \
-      "apps|Apps" "learn|Learn" "trigger|Trigger" "style|Style" "setup|Setup" \
-      "install|Install" "remove|Remove" "update|Update" "about|About" "system|System") in
-    Apps)    exec rofi -show drun ;;
+  case $(main_menu "$@") in
+    Apps)    rofi -show drun; exit ;;
     Learn)   learn       && exit ;;
     Trigger) trigger     && exit ;;
     Style)   style       && exit ;;
