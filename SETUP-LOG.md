@@ -194,3 +194,7 @@ and the i3 config backup. Times are local (EST).
 
 ### 33. Zed settings in the dotfiles (Dec 21)
 - `home/.config/zed/settings.json` is now tracked and linked, with the file explorer (project panel) docked on the left. Changes made in Zed's settings land here, so commit them to keep them.
+
+### 34. Zed scale and alias (Dec 21)
+- `.Xresources`: `Xft.dpi: 96`, because Zed guessed a 1.67x scale from the panel size.
+- `.zshrc`: `z` runs `zeditor`.

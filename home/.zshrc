@@ -47,6 +47,7 @@ bindkey '^[[B' down-line-or-beginning-search
 alias ls='ls --color=auto'
 alias ll='ls -lah'
 alias grep='grep --color=auto'
+alias z='zeditor'
 
 # --- prompt: user@host dir (git branch) ---
 autoload -Uz vcs_info
