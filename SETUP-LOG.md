@@ -85,3 +85,8 @@ and the i3 config backup. Times are local (EST).
 - Fix: `/etc/X11/xorg.conf.d/30-touchpad.conf` (kept in this repo under `system/`) turns on `Tapping`, with 1/2/3-finger taps = left/right/middle click.
 - Added `xf86-input-libinput` to `packages/pacman.txt` (was already installed here).
 - Takes effect after restarting X.
+
+### 12. Caps Lock = Ctrl kept getting lost (Dec 20)
+- The i3 `setxkbmap` line (entry 8) was in place, but Caps was back to normal after the laptop woke from suspend at 19:56. i3 had started at 04:14 and never re-ran the line.
+- Cause: `setxkbmap` changes the keyboards present at that moment. When X re-adds a keyboard (after resume, or a USB/Bluetooth one plugged in), it gets the X server's defaults from `/etc/X11/xorg.conf.d/00-keyboard.conf`, which don't include `ctrl:nocaps`.
+- Fix: `/etc/X11/xorg.conf.d/10-keyboard-caps.conf` (in `system/`) sets `ctrl:nocaps` as the server default for every keyboard. The i3 line stays, so a running session can be fixed without restarting X.
