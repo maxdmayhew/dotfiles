@@ -3,12 +3,11 @@
 #
 #   git clone <this repo> ~/dotfiles && ~/dotfiles/install.sh
 #
-# Safe to re-run: packages use --needed, and existing files are backed up
-# before being replaced with symlinks into this repo. When it finishes it runs
-# the same check as --check and lists anything still missing.
+# Re-run it whenever you change something in this repo: steps that are already
+# done are skipped, existing files are backed up before being replaced with
+# symlinks, and it ends with a summary of anything still missing.
 #
 # Flags:
-#   --check         change nothing; list what's missing or out of date
 #   --no-packages   skip pacman + AUR installs
 #   --no-aur        skip AUR installs (yay, VS Code)
 #   --no-services   skip systemd units, /etc files, timezone, login shell
@@ -19,16 +18,15 @@ set -euo pipefail
 DOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TIMEZONE="America/New_York"
 SHELL_BIN="/usr/bin/zsh"
-DO_PKGS=1 DO_AUR=1 DO_SVCS=1 DO_CLAUDE=1 CHECK_ONLY=0
+DO_PKGS=1 DO_AUR=1 DO_SVCS=1 DO_CLAUDE=1
 for a in "$@"; do
   case "$a" in
-    --check)       CHECK_ONLY=1 ;;
     --no-packages) DO_PKGS=0 DO_AUR=0 ;;
     --no-aur)      DO_AUR=0 ;;
     --no-services) DO_SVCS=0 ;;
     --no-claude)   DO_CLAUDE=0 ;;
     --links-only)  DO_PKGS=0 DO_AUR=0 DO_SVCS=0 DO_CLAUDE=0 ;;
-    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     *) echo "unknown flag: $a" >&2; exit 1 ;;
   esac
 done
@@ -36,14 +34,14 @@ done
 say()  { printf '\n\033[1;34m==>\033[0m %s\n' "$*"; }
 list() { grep -vE '^\s*(#|$)' "$1"; }
 
-# --- check: report only, never changes anything ------------------------------
-check() {
+# --- summary: what's in place and what isn't (changes nothing) ---------------
+summary() {
   local bad=0
   ok()   { printf '  \033[32mok\033[0m    %s\n' "$*"; }
   miss() { printf '  \033[31mMISS\033[0m  %s\n' "$*"; bad=$((bad+1)); }
   note() { printf '  \033[33mnote\033[0m  %s\n' "$*"; }
 
-  say "Checking setup"
+  say "Summary"
 
   local want_pkgs missing extra
   want_pkgs=$( { list "$DOT/packages/pacman.txt"; list "$DOT/packages/aur.txt"; } | sort -u)
@@ -95,19 +93,21 @@ check() {
 
   echo
   if (( bad )); then
-    printf '\033[1;31m%d thing(s) missing.\033[0m Run ./install.sh to fix.\n' "$bad"
+    printf '\033[1;31m%d thing(s) still missing.\033[0m See MISS lines above.\n' "$bad"
     return 1
   fi
   printf '\033[1;32mEverything is in place.\033[0m\n'
 }
 
-if (( CHECK_ONLY )); then check; exit; fi
-
 # 1. packages -----------------------------------------------------------------
 if (( DO_PKGS )); then
-  say "Installing packages from packages/pacman.txt"
-  # shellcheck disable=SC2046
-  sudo pacman -Syu --needed --noconfirm $(list "$DOT/packages/pacman.txt")
+  # only touch pacman when something is missing, so re-runs are quick
+  need=$(comm -23 <(list "$DOT/packages/pacman.txt" | sort -u) <(pacman -Qq | sort))
+  if [[ -n $need ]]; then
+    say "Installing packages: $(echo $need)"
+    # shellcheck disable=SC2086
+    sudo pacman -Syu --needed --noconfirm $need
+  fi
 fi
 
 # 1b. AUR (yay, then everything in aur.txt) ------------------------------------
@@ -119,9 +119,12 @@ if (( DO_AUR )); then
     (cd "$tmp/yay-bin" && makepkg -si --noconfirm)
     rm -rf "$tmp"
   fi
-  say "Installing AUR packages from packages/aur.txt"
-  # shellcheck disable=SC2046
-  yay -S --needed --noconfirm --answerdiff None --answerclean None $(list "$DOT/packages/aur.txt")
+  need=$(comm -23 <(list "$DOT/packages/aur.txt" | sort -u) <(pacman -Qq | sort))
+  if [[ -n $need ]]; then
+    say "Installing AUR packages: $(echo $need)"
+    # shellcheck disable=SC2086
+    yay -S --needed --noconfirm --answerdiff None --answerclean None $need
+  fi
 fi
 
 # 2. symlink dotfiles ---------------------------------------------------------
@@ -148,19 +151,20 @@ cd - >/dev/null
 
 # 3. services, /etc files, timezone, shell -------------------------------------
 if (( DO_SVCS )); then
-  say "Enabling services from packages/services.txt"
   while read -r unit; do
-    sudo systemctl enable "$unit" && echo "  enabled $unit"
+    if ! systemctl is-enabled --quiet "$unit" 2>/dev/null; then
+      sudo systemctl enable "$unit" && echo "  enabled $unit"
+    fi
   done < <(list "$DOT/packages/services.txt")
-  # firewall: block incoming, allow outgoing
-  if command -v ufw >/dev/null; then
+  # firewall: block incoming, allow outgoing (once; after that ufw.service keeps it on)
+  if command -v ufw >/dev/null && ! grep -qx "ENABLED=yes" /etc/ufw/ufw.conf 2>/dev/null; then
+    say "Turning on the firewall"
     sudo ufw default deny incoming >/dev/null
     sudo ufw default allow outgoing >/dev/null
     sudo ufw --force enable >/dev/null && echo "  ufw on"
   fi
 
   if [[ -d "$DOT/system" ]]; then
-    say "Copying system config files into /etc"
     cd "$DOT/system"
     while IFS= read -r -d '' f; do
       if ! cmp -s "$f" "/${f#./}"; then
@@ -174,7 +178,9 @@ if (( DO_SVCS )); then
     say "Setting timezone to $TIMEZONE"
     sudo timedatectl set-timezone "$TIMEZONE"
   fi
-  sudo timedatectl set-ntp true
+  if [[ $(timedatectl show -p NTP --value) != yes ]]; then
+    sudo timedatectl set-ntp true
+  fi
 
   if [[ -x $SHELL_BIN && $(getent passwd "$USER" | cut -d: -f7) != "$SHELL_BIN" ]]; then
     say "Changing login shell to $SHELL_BIN"
@@ -205,5 +211,5 @@ if [[ -n "${DISPLAY:-}" ]]; then
   i3-msg restart >/dev/null 2>&1 || true
 fi
 
-check || true
+summary || true
 say "Done. Log out and back in (or reboot) for the new shell and /etc files."

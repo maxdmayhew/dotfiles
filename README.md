@@ -15,9 +15,12 @@ My Arch + i3 laptop setup: configs, packages, and one script to rebuild it.
    ```
 3. Log out and back in. That's it.
 
-`install.sh` is safe to re-run. It:
-- installs everything in `packages/pacman.txt` (`--needed`, so nothing is reinstalled)
-- installs `yay` and everything in `packages/aur.txt` (VS Code)
+`install.sh` is meant to be re-run: change something in this repo, run it
+again, and it applies whatever isn't in place yet. Steps that are already done
+are skipped (no pacman run if nothing is missing, no sudo prompts for services
+that are already enabled), so a re-run takes a few seconds. It:
+- installs anything missing from `packages/pacman.txt`
+- installs `yay` and anything missing from `packages/aur.txt` (VS Code)
 - symlinks every file under `home/` into `~`, and backs up anything it would
   overwrite to `~/.dotfiles-backup/<timestamp>/`
 - enables the units in `packages/services.txt` and turns on ufw
@@ -25,20 +28,11 @@ My Arch + i3 laptop setup: configs, packages, and one script to rebuild it.
 - installs Claude Code if it's missing
 - sets dark mode and Firefox as the default browser
 - reloads i3 / Xresources if you're in a graphical session
-- finishes by running the check below
+- **ends with a summary**: `ok` for each thing in place, `MISS` for anything it
+  couldn't do, and `note` for packages you installed by hand that aren't in
+  `packages/*.txt` (a new laptop wouldn't get those)
 
-### Did I miss anything?
-
-```sh
-~/dotfiles/install.sh --check
-```
-
-Changes nothing. Lists every package, link, service, `/etc` file, timezone and
-shell setting that isn't in place yet, plus packages you installed by hand that
-aren't in `packages/*.txt` (a new laptop wouldn't get those). It exits non-zero
-if anything is missing.
-
-Flags: `--check`, `--no-packages`, `--no-aur`, `--no-services`, `--no-claude`, `--links-only`.
+Flags: `--no-packages`, `--no-aur`, `--no-services`, `--no-claude`, `--links-only`.
 
 ## Changing things
 
@@ -50,7 +44,7 @@ cd ~/dotfiles && git add -A && git commit -m "what changed" && git push
 ```
 
 - **New package?** Add it to `packages/pacman.txt` (or `packages/aur.txt` for AUR).
-  `--check` reminds you if you forget.
+  The summary at the end of a run reminds you if you forget.
 - **New config file?** Move it into `home/` at the same relative path and re-run
   `./install.sh --links-only`.
 - **Notable change?** Add a line to `SETUP-LOG.md`.
