@@ -71,6 +71,7 @@ cd ~/code/dotfiles && git add -A && git commit -m "what changed" && git push
 install.sh              the bootstrap script
 packages/pacman.txt     packages to install
 packages/aur.txt        AUR packages (via yay)
+packages/omarchy.txt    built from Omarchy's package recipes (Folio)
 packages/services.txt   systemd units to enable
 home/                   mirrors $HOME, symlinked in
 SETUP-LOG.md            what was done on each machine and why

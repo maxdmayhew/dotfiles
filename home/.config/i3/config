@@ -223,5 +223,8 @@ bindsym Mod4+k exec --no-startup-id ~/.local/bin/sysmenu keys
 # app launcher: rofi (wofi-style, ~/.config/rofi/config.rasi)
 bindsym $mod+d exec --no-startup-id rofi -show drun
 
+# file manager: Folio ("Files"), same key as Omarchy
+bindsym Mod4+Shift+f exec --no-startup-id folio
+
 # top bar: polybar (~/.config/polybar), restarted on every i3 reload
 exec_always --no-startup-id ~/.config/polybar/launch.sh

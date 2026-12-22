@@ -215,3 +215,10 @@ and the i3 config backup. Times are local (EST).
 - Added `libnotify` (notifications), `python` (stats card) and `xorg-setxkbmap` (Caps as Ctrl in the i3 config) to `packages/pacman.txt`: they were only here because other packages pulled them in.
 - `install.sh` marks every listed package as explicitly installed. Before this, `pacman -Rns lightdm` would have removed `xorg-server` too.
 - Leftovers safe to remove after running `install.sh`: `lightdm-gtk-greeter lightdm i3status i3blocks ddev-bin-debug github-desktop-bin-debug`, with plain `pacman -R`.
+
+### 39. Folio file manager (Dec 21)
+- [Folio](https://github.com/omacom/folio) ("Files", Omarchy's file manager): **Super+Shift+F**, and the default for opening folders. Runs fine on X11/i3; about 95 MB of memory.
+- It isn't in the repos or the AUR. `install.sh` builds it from Omarchy's PKGBUILD (`packages/omarchy.txt`, about 3 minutes) and rebuilds it when there's a new version. cmake is removed again afterwards.
+- Colors: `home/.local/state/omarchy/current/theme/colors.toml`, the path Folio reads an Omarchy theme from.
+- Added `udisks2` + `gvfs` (USB drives, trash), `ffmpegthumbnailer`, and `xdg-terminal-exec` (Open Terminal Here, set to Alacritty in `xdg-terminals.list`).
+- Touchpad: the PS/2 fix from 25 had been installed but never loaded (no reboot since). psmouse loads after root is mounted, so `/etc/modprobe.d` is enough and the initramfs doesn't need rebuilding.

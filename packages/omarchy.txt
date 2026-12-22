@@ -1,0 +1,2 @@
+# Built from https://github.com/omacom/omarchy-pkgs by install.sh (re-run it to update).
+folio

@@ -86,6 +86,12 @@ zsh-syntax-highlighting
 # --- login screen (archinstall picked this one; lightdm is also installed but unused) ---
 cosmic-greeter
 
+# --- file manager extras (Folio itself is in omarchy.txt) ---
+udisks2
+gvfs
+ffmpegthumbnailer
+xdg-terminal-exec
+
 # --- clipboard ---
 xclip
 wl-clipboard

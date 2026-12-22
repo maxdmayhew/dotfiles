@@ -18,6 +18,7 @@ set -euo pipefail
 DOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TIMEZONE="America/New_York"
 SHELL_BIN="/usr/bin/zsh"
+OMARCHY_PKGS="https://raw.githubusercontent.com/omacom/omarchy-pkgs/HEAD/pkgbuilds"
 DO_PKGS=1 DO_AUR=1 DO_SVCS=1 DO_CLAUDE=1
 for a in "$@"; do
   case "$a" in
@@ -60,7 +61,7 @@ summary() {
   say "Summary"
 
   local want_pkgs missing extra
-  want_pkgs=$( { list "$DOT/packages/pacman.txt"; list "$DOT/packages/aur.txt"; } | sort -u)
+  want_pkgs=$( { list "$DOT/packages/pacman.txt"; list "$DOT/packages/aur.txt"; list "$DOT/packages/omarchy.txt"; } | sort -u)
   missing=$(comm -23 <(echo "$want_pkgs") <(pacman -Qq | sort))
   if [[ -z $missing ]]; then ok "all $(wc -l <<<"$want_pkgs") packages installed"
   else for p in $missing; do miss "package not installed: $p"; done; fi
@@ -120,6 +121,8 @@ summary() {
 
   if command -v xdg-mime >/dev/null; then
     [[ -z $(not_editor) ]] && ok "Zed opens text files" || miss "not opening in Zed:" $(not_editor)
+    [[ $(xdg-mime query default inode/directory) == folio.desktop ]] \
+      && ok "Folio opens folders" || miss "Folio doesn't open folders (xdg-mime default folio.desktop inode/directory)"
   fi
 
   echo
@@ -164,6 +167,29 @@ if (( DO_AUR )); then
     # shellcheck disable=SC2086
     yay -S --needed --noconfirm --answerdiff None --answerclean None $need
   fi
+fi
+
+# 1c. packages from Omarchy's recipes (not in the repos or the AUR; yay won't update
+# them, so a re-run of this script does) ----------------------------------------
+if (( DO_AUR )); then
+  while read -r pkg <&3; do   # fd 3, so makepkg can't eat the list
+    tmp=$(mktemp -d)
+    if ! curl -fsSL -m 10 "$OMARCHY_PKGS/$pkg/PKGBUILD" -o "$tmp/PKGBUILD"; then
+      echo "  couldn't check $pkg for updates (offline?)"
+    else
+      want=$(sed -nE 's/^pkgver=//p' "$tmp/PKGBUILD")-$(sed -nE 's/^pkgrel=//p' "$tmp/PKGBUILD")
+      if [[ $(pacman -Q "$pkg" 2>/dev/null) != "$pkg $want" ]]; then
+        say "Building $pkg $want (takes a few minutes)"
+        had_cmake=$(pacman -Qq cmake 2>/dev/null || true)
+        (cd "$tmp" && makepkg -si --noconfirm --nocheck) || echo "  building $pkg failed, carrying on"
+        # cmake is 100 MB and only needed for the build
+        if [[ -z $had_cmake ]] && pacman -Qq cmake >/dev/null 2>&1; then
+          sudo pacman -Rs --noconfirm cmake >/dev/null || true
+        fi
+      fi
+    fi
+    rm -rf "$tmp"
+  done 3< <(list "$DOT/packages/omarchy.txt")
 fi
 
 # 2. symlink dotfiles ---------------------------------------------------------
@@ -267,6 +293,10 @@ if command -v xdg-mime >/dev/null && [[ -f /usr/share/applications/$EDITOR_DESKT
   types=$(not_editor)
   # shellcheck disable=SC2086
   [[ -z $types ]] || xdg-mime default "$EDITOR_DESKTOP" $types
+fi
+if command -v xdg-mime >/dev/null && [[ -f /usr/share/applications/folio.desktop ]] \
+   && [[ $(xdg-mime query default inode/directory) != folio.desktop ]]; then
+  xdg-mime default folio.desktop inode/directory
 fi
 
 # 6. apply now if we're inside X ---------------------------------------------
