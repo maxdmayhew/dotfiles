@@ -51,8 +51,6 @@ xf86-input-libinput
 i3-wm
 polybar
 xorg-xrandr
-arandr
-autorandr
 xorg-setxkbmap
 i3lock
 xss-lock

@@ -230,8 +230,6 @@ and the i3 config backup. Times are local (EST).
 - Added `1password` and `slack-desktop` to `packages/aur.txt`, `chromium` and `php` to `packages/pacman.txt`.
 - The Slack app is `slack-desktop`. The AUR package called `slack` is an unrelated timer tool.
 
-### 42. Monitors: GUI + remembered layouts (Dec 22)
-- i3 doesn't turn on a newly connected monitor by itself, so an external one stayed black.
-- Alt+Space > Setup > Displays (or type `displays`) opens ARandR. Drag screens, Apply, close: `home/.local/bin/displays` saves the layout with autorandr for that set of monitors.
-- autorandr restores it at login (i3 config), on plug/unplug and after suspend (`autorandr.service`). Unknown monitors go side by side.
-- Saved layouts live in `~/.config/autorandr/` and aren't tracked: they're tied to the exact laptop and monitor.
+### 42. Monitor GUI tried and removed (Dec 22)
+- Tried ARandR + autorandr (Setup > Displays in the menu); didn't like it, so it's all gone again.
+- i3 doesn't turn on an external monitor by itself: `xrandr --output HDMI-2 --auto --right-of eDP-1`.
