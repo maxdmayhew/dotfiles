@@ -222,3 +222,6 @@ and the i3 config backup. Times are local (EST).
 - Colors: `home/.local/state/omarchy/current/theme/colors.toml`, the path Folio reads an Omarchy theme from.
 - Added `udisks2` + `gvfs` (USB drives, trash), `ffmpegthumbnailer`, and `xdg-terminal-exec` (Open Terminal Here, set to Alacritty in `xdg-terminals.list`).
 - Touchpad: the PS/2 fix from 25 had been installed but never loaded (no reboot since). psmouse loads after root is mounted, so `/etc/modprobe.d` is enough and the initramfs doesn't need rebuilding.
+
+### 40. Power actions in the main menu search (Dec 21)
+- Alt+Space, then type `shut down`, `reboot`, `suspend`, `lock` or `log out`. They're hidden below the visible entries; System still lists them too. Shut down, reboot and log out ask first.

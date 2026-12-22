@@ -244,8 +244,12 @@ update() {
   esac
 }
 
-system_menu() {
-  case $(menu "System" "lock|Lock" "moon|Suspend" "logout|Log out" "reboot|Reboot" "power|Shut down") in
+POWER=("lock|Lock" "moon|Suspend" "logout|Log out" "reboot|Reboot" "power|Shut down")
+
+system_menu() { power "$(menu "System" "${POWER[@]}")"; }
+
+power() {
+  case $1 in
     Lock)        loginctl lock-session ;;
     Suspend)     systemctl suspend ;;
     "Log out")   ask "Log out?"   && i3-msg exit >/dev/null ;;
@@ -266,7 +270,8 @@ main_rows() {
   if [[ -n ${1:-} ]]; then printf '%s\n' "$1" > "$SYSMENU_PICK"; return; fi
   local item
   printf '\0markup-rows\x1ftrue\n\0no-custom\x1ftrue\n'
-  for item in "${MAIN[@]}"; do
+  # the power actions sit below the visible rows, so typing "shut down" finds them
+  for item in "${MAIN[@]}" "${POWER[@]}"; do
     printf '%s\0display\x1f%s    %s\n' "${item#*|}" "${GLYPH[${item%%|*}]}" "${item#*|}"
   done
 }
@@ -295,7 +300,8 @@ trap 'rm -f "$SYSMENU_PICK"' EXIT
 
 # submenus return 1 on Esc -> back here
 while :; do
-  case $(main_menu "$@") in
+  pick=$(main_menu "$@")
+  case $pick in
     Apps)    rofi -show drun; exit ;;
     Learn)   learn       && exit ;;
     Trigger) trigger     && exit ;;
@@ -306,6 +312,7 @@ while :; do
     Update)  update      && exit ;;
     About)   term "fastfetch"; exit ;;
     System)  system_menu && exit ;;
+    Lock|Suspend|"Log out"|Reboot|"Shut down") power "$pick"; exit ;;
     *) exit 0 ;;
   esac
 done
