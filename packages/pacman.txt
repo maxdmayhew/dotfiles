@@ -113,6 +113,7 @@ openssh
 smartmontools
 xdg-utils
 firefox
+chromium
 
 # --- apps ---
 zed
@@ -124,3 +125,6 @@ docker-buildx
 docker-compose
 mkcert
 nss
+
+# --- dev: languages ---
+php

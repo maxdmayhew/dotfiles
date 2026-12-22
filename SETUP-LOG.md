@@ -225,3 +225,7 @@ and the i3 config backup. Times are local (EST).
 
 ### 40. Power actions in the main menu search (Dec 21)
 - Alt+Space, then type `shut down`, `reboot`, `suspend`, `lock` or `log out`. They're hidden below the visible entries; System still lists them too. Shut down, reboot and log out ask first.
+
+### 41. 1Password, Slack, Chromium, PHP (Dec 22)
+- Added `1password` and `slack-desktop` to `packages/aur.txt`, `chromium` and `php` to `packages/pacman.txt`.
+- The Slack app is `slack-desktop`. The AUR package called `slack` is an unrelated timer tool.

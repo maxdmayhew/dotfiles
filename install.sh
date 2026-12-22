@@ -9,7 +9,7 @@
 #
 # Flags:
 #   --no-packages   skip pacman + AUR installs
-#   --no-aur        skip AUR installs (yay, ddev)
+#   --no-aur        skip AUR installs (yay, ddev, 1Password, Slack)
 #   --no-services   skip systemd units, /etc files, timezone, login shell
 #   --no-claude     skip installing Claude Code
 #   --links-only    skip all of the above, just symlink dotfiles

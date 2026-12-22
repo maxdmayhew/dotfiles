@@ -1,3 +1,5 @@
 # AUR packages, installed with yay (--needed). yay-bin bootstraps yay itself.
 yay-bin
 ddev-bin
+1password
+slack-desktop
