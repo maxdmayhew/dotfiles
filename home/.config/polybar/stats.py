@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
 """Snapshot card: CPU, memory, disk and the apps using the most memory.
 
-Shown as a notification when CPU or memory is clicked in polybar.
-Click again to refresh it. `stats.py --print` writes it to the terminal.
+Clicking CPU or memory in polybar shows it as a notification, and clicking again
+closes it. It updates every few seconds while open, and nothing runs once it's
+closed. `stats.py --print` writes it to the terminal once.
 """
 import collections
 import glob
 import html
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import time
 
 GB = 1024**3
+REFRESH = 5  # seconds between updates while the card is open
+PIDFILE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "polybar-stats.pid")
 TICKS = os.sysconf("SC_CLK_TCK")
 CORES = os.cpu_count()
 BLUE, ORANGE, RED, DIM = "#4a86c8", "#e6762c", "#e05252", "#5a5a5a"
@@ -75,9 +79,9 @@ def bar(pct, width=14):
             f"<span foreground='{DIM}'>{'░' * (width - full)}</span>")
 
 
-def main():
+def snapshot():
     (total0, idle0), before, t0 = cpu_times(), processes(), time.monotonic()
-    time.sleep(0.5)
+    time.sleep(0.3)
     (total1, idle1), after, secs = cpu_times(), processes(), time.monotonic() - t0
     cpu = 100 * (1 - (idle1 - idle0) / max(1, total1 - total0))
 
@@ -109,13 +113,59 @@ def main():
     for name, size in apps.most_common(5):
         amount = f"{size / GB:.1f} GB" if size >= GB else f"{size / 1024**2:.0f} MB"
         lines.append(f"{html.escape(f'{name[:17]:<18}')}{amount:>9}{load[name]:5.0f}%")
-    body = "\n".join(lines)
-
-    if "--print" in sys.argv:
-        print(body)
-        return
-    subprocess.run(["notify-send", "-a", "stats", "-t", "15000",
-                    "-h", "string:x-dunst-stack-tag:stats", "System", body], check=False)
+    return "\n".join(lines)
 
 
-main()
+def close_running():
+    """If the card is already open (or about to open), close it. True if it was."""
+    pid = read(PIDFILE).strip()
+    if not pid or "stats.py" not in read(f"/proc/{pid}/cmdline"):
+        return False
+    try:
+        os.kill(int(pid), signal.SIGTERM)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def show():
+    send = ["notify-send", "-a", "stats", "-t", "0", "-p"]
+    card = None  # id of the notification
+    waiter = None  # notify-send --wait: exits when the card is closed by any means
+
+    def stop(*_):
+        sys.exit(0)
+
+    signal.signal(signal.SIGTERM, stop)
+    with open(PIDFILE, "w") as f:
+        f.write(str(os.getpid()))
+    try:
+        waiter = subprocess.Popen([*send, "--wait", "System", snapshot()],
+                                  stdout=subprocess.PIPE, text=True)
+        card = waiter.stdout.readline().strip()
+        while card:
+            try:
+                waiter.wait(REFRESH)
+                break  # closed by clicking the card itself
+            except subprocess.TimeoutExpired:
+                body = snapshot()
+            if waiter.poll() is None:
+                subprocess.run([*send, "-r", card, "System", body],
+                               stdout=subprocess.DEVNULL, check=False)
+    finally:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        if waiter and waiter.poll() is None:
+            if card:
+                subprocess.run(["gdbus", "call", "--session",
+                                "--dest", "org.freedesktop.Notifications",
+                                "--object-path", "/org/freedesktop/Notifications",
+                                "--method", "org.freedesktop.Notifications.CloseNotification", card],
+                               stdout=subprocess.DEVNULL, check=False)
+            waiter.terminate()
+        os.unlink(PIDFILE)
+
+
+if "--print" in sys.argv:
+    print(snapshot())
+elif not close_running():
+    show()
