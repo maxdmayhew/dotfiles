@@ -210,10 +210,11 @@ style() {
 # --- Setup / Install / Remove / Update / System ----------------------------------
 setup() {
   case $(menu "Setup" "wifi|Wi-Fi" "bluetooth|Bluetooth" "audio|Audio" \
-      "terminal|Shell (zsh)" "code|Dotfiles in Zed") in
+      "screen|Displays" "terminal|Shell (zsh)" "code|Dotfiles in Zed") in
     Wi-Fi)     term "nmtui" ;;
     Bluetooth) term "bluetoothctl" ;;
     Audio)     term "wpctl status; echo; echo 'Set default output: wpctl set-default <id>'; exec bash" ;;
+    Displays)  ~/.local/bin/displays >/dev/null 2>&1 & ;;
     Shell*)    edit ~/.zshrc ;;
     Dotfiles*) edit "$DOT" ;;
     *) return 1 ;;

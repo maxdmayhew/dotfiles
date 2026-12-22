@@ -226,5 +226,8 @@ bindsym $mod+d exec --no-startup-id rofi -show drun
 # file manager: Folio ("Files"), same key as Omarchy
 bindsym Mod4+Shift+f exec --no-startup-id folio
 
+# monitors: restore the saved layout at login (GUI: ~/.local/bin/displays)
+exec --no-startup-id autorandr --change --default horizontal
+
 # top bar: polybar (~/.config/polybar), restarted on every i3 reload
 exec_always --no-startup-id ~/.config/polybar/launch.sh

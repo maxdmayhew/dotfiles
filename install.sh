@@ -234,6 +234,7 @@ if (( DO_SVCS )); then
     while IFS= read -r -d '' f; do
       if ! cmp -s "$f" "/${f#./}"; then
         sudo install -Dm644 "$f" "/${f#./}" && echo "  installed /${f#./}"
+        if [[ $f == ./etc/systemd/* ]]; then sudo systemctl daemon-reload; fi
       fi
     done < <(find . -type f -print0)
     cd - >/dev/null

@@ -5,3 +5,4 @@ power-profiles-daemon.service
 ufw.service
 fstrim.timer
 docker.service
+autorandr.service

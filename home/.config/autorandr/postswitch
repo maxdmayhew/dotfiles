@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Run by autorandr after it changes the layout (and by ~/.local/bin/displays):
+# a bar on every screen, wallpaper redrawn to fit. Started through i3 so polybar
+# doesn't belong to autorandr's systemd service.
+i3-msg -q "exec --no-startup-id $HOME/.config/polybar/launch.sh"
+w=$(cat ~/.local/state/sysmenu/wallpaper 2>/dev/null)
+[[ -f $w ]] || w=~/.config/i3/wallpaper.png
+feh --no-fehbg --bg-fill "$w"
