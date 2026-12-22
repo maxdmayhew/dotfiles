@@ -51,12 +51,15 @@ xf86-input-libinput
 i3-wm
 polybar
 xorg-xrandr
+xorg-setxkbmap
 i3lock
 xss-lock
 rofi
 maim
 xdotool
 dunst
+libnotify
+python
 ttf-dejavu-nerd
 xterm
 

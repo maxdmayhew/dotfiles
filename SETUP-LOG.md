@@ -210,3 +210,8 @@ and the i3 config backup. Times are local (EST).
 - Left click on CPU or memory in polybar shows a card (`home/.config/polybar/stats.py`): CPU, memory and disk bars, CPU temperature, and the top 5 apps by memory with all their processes added up. Click again to close it; it updates every 5 seconds while open. Right click opens btop (or htop).
 - Fix: dunst couldn't start ("Cannot open X11 display"), so no notifications appeared. i3 now passes `DISPLAY` and `XAUTHORITY` to systemd/dbus services at startup.
 - Notifications sit just below the bar instead of covering it.
+
+### 38. Audit (Dec 21)
+- Added `libnotify` (notifications), `python` (stats card) and `xorg-setxkbmap` (Caps as Ctrl in the i3 config) to `packages/pacman.txt`: they were only here because other packages pulled them in.
+- `install.sh` marks every listed package as explicitly installed. Before this, `pacman -Rns lightdm` would have removed `xorg-server` too.
+- Leftovers safe to remove after running `install.sh`: `lightdm-gtk-greeter lightdm i3status i3blocks ddev-bin-debug github-desktop-bin-debug`, with plain `pacman -R`.

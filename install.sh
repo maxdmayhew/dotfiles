@@ -139,6 +139,14 @@ if (( DO_PKGS )); then
     # shellcheck disable=SC2086
     sudo pacman -Syu --needed --noconfirm $need
   fi
+  # listed packages that came in as a dependency: mark them as wanted, so removing
+  # something else with -Rs can't take them along (lightdm would take xorg-server)
+  deps=$(comm -12 <(list "$DOT/packages/pacman.txt" | sort -u) <(pacman -Qqd | sort))
+  if [[ -n $deps ]]; then
+    say "Marking as explicitly installed: $(echo $deps)"
+    # shellcheck disable=SC2086
+    sudo pacman -D --asexplicit $deps >/dev/null
+  fi
 fi
 
 # 1b. AUR (yay, then everything in aur.txt) ------------------------------------
