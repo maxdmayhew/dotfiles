@@ -202,6 +202,9 @@ client.unfocused        $bg     $bg     $dim    $bg       $bg
 client.urgent           $red    $red    #ffffff $red      $red
 client.background       $bg
 
+# tell systemd/dbus services which display to use; without it dunst can't start (no notifications)
+exec_always --no-startup-id dbus-update-activation-environment --systemd DISPLAY XAUTHORITY
+
 # autostart: compositor (transparency/fade), wallpaper, xterm colors
 exec --no-startup-id picom -b
 # wallpaper: the one picked in sysmenu > Style > Wallpaper, else the default

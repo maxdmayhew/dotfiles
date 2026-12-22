@@ -205,3 +205,8 @@ and the i3 config backup. Times are local (EST).
 ### 36. Zed: PHP/Drupal, no AI panel, scale fix everywhere (Dec 21)
 - `settings.json`: installs the PHP and Twig extensions, treats `.module`, `.install`, `.theme`, `.inc`, `.profile` and `.engine` as PHP, saves when you leave a file, turns off the AI panel and usage data.
 - Scale: `GPUI_X11_SCALE_FACTOR=1` replaces the `Xft.dpi: 96` from 34, so only Zed is affected. Set in `.zshrc` (terminals), `sysmenu`, and a copy of Zed's desktop entry in `home/.local/share/applications/` (rofi, opening files).
+
+### 37. System stats card (Dec 21)
+- Left click on CPU or memory in polybar shows a card (`home/.config/polybar/stats.py`): CPU, memory and disk bars, CPU temperature, and the top 5 apps by memory with all their processes added up. Click again to refresh; it closes after 15 seconds. Right click opens btop (or htop).
+- Fix: dunst couldn't start ("Cannot open X11 display"), so no notifications appeared. i3 now passes `DISPLAY` and `XAUTHORITY` to systemd/dbus services at startup.
+- Notifications sit just below the bar instead of covering it.

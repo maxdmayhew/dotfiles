@@ -4,7 +4,7 @@
     monitor = 0
     follow = mouse
     origin = top-right
-    offset = (12, 12)
+    offset = (12, 34)   # clears the 26px polybar
     width = 340
     height = (0, 200)
     notification_limit = 5
