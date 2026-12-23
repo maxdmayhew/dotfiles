@@ -220,6 +220,10 @@ exec_always --no-startup-id setxkbmap -option ctrl:nocaps
 bindsym $mod+space exec --no-startup-id ~/.local/bin/sysmenu
 # keybinding cheatsheet (read live from this file)
 bindsym Mod4+k exec --no-startup-id ~/.local/bin/sysmenu keys
+# screenshots: full screen / drag a region (~/Pictures/Screenshots + clipboard)
+bindsym $mod+t exec --no-startup-id ~/.local/bin/sysmenu shot full
+# --release: the region select can't grab the keyboard while the key is held
+bindsym --release $mod+Shift+t exec --no-startup-id ~/.local/bin/sysmenu shot region
 # app launcher: rofi (wofi-style, ~/.config/rofi/config.rasi)
 bindsym $mod+d exec --no-startup-id rofi -show drun
 

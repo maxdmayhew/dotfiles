@@ -6,6 +6,7 @@
 # The main menu also searches installed apps: type "firefox", press Enter.
 #   sysmenu            main menu
 #   sysmenu keys       keybinding cheatsheet (Super+K)
+#   sysmenu shot full|region   screenshot without the menu (Alt+T, Alt+Shift+T)
 set -u
 
 TERM_CMD="alacritty"
@@ -87,7 +88,7 @@ keylist() {
   printf '%s\t%s\n' "$mod+r" "resize mode: arrows or j k l ; to resize, Esc or Enter to leave"
   # top-level bindings only (skip the keys inside mode "resize" { ... })
   awk '/^mode / {inmode=1} inmode && /^}/ {inmode=0; next}
-       !inmode && $1=="bindsym" { k=$2; $1=$2=""; sub(/^ +/,""); print k "\t" $0 }' "$cfg" \
+       !inmode && $1=="bindsym" { if ($2=="--release") { $2=""; $0=$0; $1=$1 } k=$2; $1=$2=""; sub(/^ +/,""); print k "\t" $0 }' "$cfg" \
   | grep -v -E '^\$mod\+(Shift\+)?[0-9]'$'\t' \
   | sed -E \
       -e "s/\\\$mod/$mod/g; s/Mod4/Super/g; s/Mod1/Alt/g" \
@@ -95,6 +96,8 @@ keylist() {
       -e 's/^XF86AudioMute/Mute key/; s/^XF86AudioMicMute/Mic Mute key/' \
       -e 's/\texec (--no-startup-id )?/\t/' \
       -e 's#\t~/.local/bin/sysmenu keys$#\tthis cheatsheet#' \
+      -e 's#\t~/.local/bin/sysmenu shot full$#\tscreenshot: full screen#' \
+      -e 's#\t~/.local/bin/sysmenu shot region$#\tscreenshot: drag a region#' \
       -e 's#\t~/.local/bin/sysmenu$#\tsystem menu#' \
       -e 's#\trofi -show drun$#\tapp launcher#' \
       -e 's#\tfolio$#\tfile manager#' \
@@ -141,11 +144,11 @@ learn() {
 }
 
 # --- Trigger: capture + toggles -------------------------------------------------
-capture() {
+capture() {   # optional $1: a menu label, to skip the menu
   need maim maim || return 0
   mkdir -p "$SHOTS"
   local f="$SHOTS/$(date +%F_%H-%M-%S).png"
-  case $(menu "Capture" "region|Region" "screen|Full screen" "window|Active window") in
+  case ${1:-$(menu "Capture" "region|Region" "screen|Full screen" "window|Active window")} in
     Region)          sleep 0.2; maim -s "$f" ;;
     "Full screen")   sleep 0.3; maim "$f" ;;
     "Active window") need xdotool xdotool || return 0; sleep 0.3; maim -i "$(xdotool getactivewindow)" "$f" ;;
@@ -290,6 +293,13 @@ main_menu() {
 case ${1:-} in
   keys)     keys; exit ;;
   keylist)  keylist; exit ;;     # plain text, for testing
+  shot)
+    case ${2:-} in
+      full)   capture "Full screen" ;;
+      region) capture "Region" ;;
+      *)      echo "usage: sysmenu shot full|region" >&2; exit 2 ;;
+    esac
+    exit ;;
   rows)     main_rows "${2:-}"; exit ;;   # called by rofi, see main_menu
 esac
 

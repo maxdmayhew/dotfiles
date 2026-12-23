@@ -233,3 +233,9 @@ and the i3 config backup. Times are local (EST).
 ### 42. Monitor GUI tried and removed (Dec 22)
 - Tried ARandR + autorandr (Setup > Displays in the menu); didn't like it, so it's all gone again.
 - i3 doesn't turn on an external monitor by itself: `xrandr --output HDMI-2 --auto --right-of eDP-1`.
+
+### 43. Cursor size (Dec 22)
+- `.Xresources`: `Xcursor.size: 24` (and the Adwaita theme). With no size set, some apps scale the cursor to the combined height of all monitors, so it got huge with an external monitor stacked above the laptop.
+
+### 44. Screenshot keys (Dec 23)
+- **Alt+T** takes the full screen, **Alt+Shift+T** lets you drag a region. Both save to `~/Pictures/Screenshots` and copy to the clipboard, same as Trigger > Capture in the menu (`sysmenu shot full|region`).

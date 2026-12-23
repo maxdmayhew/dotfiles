@@ -24,3 +24,7 @@ XTerm*internalBorder: 6
 ! Ctrl+Backspace deletes the previous word (sends ^W)
 XTerm*VT100.translations: #override \n\
     Ctrl <Key>BackSpace: string(0x17)
+
+! Without a size, some apps scale the cursor to the combined height of all monitors
+Xcursor.theme: Adwaita
+Xcursor.size: 24
