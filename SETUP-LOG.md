@@ -239,3 +239,13 @@ and the i3 config backup. Times are local (EST).
 
 ### 44. Screenshot keys (Dec 23)
 - **Alt+T** takes the full screen, **Alt+Shift+T** lets you drag a region. Both save to `~/Pictures/Screenshots` and copy to the clipboard, same as Trigger > Capture in the menu (`sysmenu shot full|region`).
+
+### 45. Mirror to a TV (Dec 27)
+- Alt+Space, then **Mirror** (also found by `cast`, `tv` or `roku`): pick a TV, pick Mirror again to stop. It's `home/.local/bin/mirror`, which runs [doubletake](https://github.com/omarroth/doubletake) (AirPlay, over normal Wi-Fi, with sound). The first time on a TV, type the code it shows.
+- A TV that isn't listed probably has AirPlay turned off in its settings.
+- Added `doubletake-bin` to `packages/aur.txt` and `gst-plugin-va` to `packages/pacman.txt`. `install.sh` opens UDP 60000:60010 to the local network for it.
+- Tried and dropped: Chromium's Cast (Rokus don't support it) and Miracast with `gnome-network-displays` (the Rokus never start the video).
+
+### 46. Monitors in the launcher (Dec 27)
+- Alt+Space, then type `monitor` or `display`. Opens `lxqt-config-monitor` (used since Dec 22), which its own launcher entry hides outside LXQt.
+- Added `lxqt-config` to `packages/pacman.txt`.

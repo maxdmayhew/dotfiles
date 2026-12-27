@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""mirror: show this screen (with sound) on a TV, over AirPlay (doubletake).
+
+  mirror          pick a TV; run it again to stop
+  mirror --list   print the TVs it can find
+
+Works with any AirPlay TV on the same Wi-Fi: Rokus, Apple TV, most newer
+Samsung, LG and Sony sets. The first time on a TV a terminal opens to type the
+code the TV shows; after that it starts in the background.
+Needs ufw to allow UDP 60000:60010 from the local network (install.sh does it).
+"""
+import concurrent.futures as cf, json, os, plistlib, re, shutil, signal, socket
+import subprocess, sys, time, urllib.request
+
+ARGS = ["-port-range", "60000-60010", "-s", "1920x1080@30"]
+CREDS = os.path.expanduser("~/.config/doubletake/credentials.json")
+THEME = os.path.expanduser("~/.config/rofi/sysmenu.rasi")
+LOG = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mirror.log")
+
+
+def say(title, body=""):
+    print(title, body, flush=True)
+    if shutil.which("notify-send"):
+        subprocess.run(["notify-send", "-a", "mirror", title, body])
+
+
+def get(url):
+    return urllib.request.urlopen(url, timeout=3).read()
+
+
+def probe(ip):
+    """(name, ip, device id) if there is an AirPlay screen at this address"""
+    try:
+        socket.create_connection((ip, 7000), 1).close()
+        info = plistlib.loads(get(f"http://{ip}:7000/info"))
+    except Exception:
+        return None
+    if str(info.get("model", "")).startswith(("Mac", "iMac", "AudioAccessory")):
+        return None                          # computers and HomePods, not TVs
+    name = str(info.get("name", ip)).strip()
+    try:                                     # Rokus know which room they are in
+        room = re.search(r"<user-device-location>(.+?)<", get(f"http://{ip}:8060/query/device-info").decode())
+        if room:
+            name = f"{room[1][0].upper()}{room[1][1:]} ({name})"
+    except Exception:
+        pass
+    return name, ip, str(info.get("deviceID", ""))
+
+
+def find():
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.connect(("192.0.2.1", 9))          # sends nothing, just picks the interface
+        me = s.getsockname()[0]
+    base = me.rsplit(".", 1)[0]
+    with cf.ThreadPoolExecutor(128) as ex:
+        return sorted(filter(None, ex.map(probe, (f"{base}.{i}" for i in range(1, 255) if f"{base}.{i}" != me))))
+
+
+def paired(device_id):
+    try:
+        return device_id.upper() in (k.upper() for k in json.load(open(CREDS)))
+    except (OSError, ValueError):
+        return False
+
+
+def main():
+    if sys.argv[1:] == ["--list"]:
+        for name, ip, dev in find():
+            print(f"{name}\t{ip}\t{'paired' if paired(dev) else 'needs a code the first time'}")
+        return
+    if not shutil.which("doubletake"):
+        return say("Missing doubletake", "Install it with: yay -S doubletake-bin")
+    pids = subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "doubletake"], text=True, capture_output=True).stdout.split()
+    if pids:
+        for pid in pids:
+            os.kill(int(pid), signal.SIGINT)
+        return say("Mirroring stopped")
+
+    tvs = find()
+    if not tvs:
+        return say("No TV found", "Is it on, on the same Wi-Fi, and is AirPlay on in its settings?")
+    r = subprocess.run(["rofi", "-dmenu", "-i", "-no-custom", "-format", "i", "-theme", THEME,
+                        "-theme-str", f'listview {{ lines: {len(tvs)}; }} entry {{ placeholder: "Mirror to…"; }}'],
+                       input="\n".join(t[0] for t in tvs), text=True, capture_output=True)
+    if not r.stdout.strip():
+        return
+    name, ip, dev = tvs[int(r.stdout)]
+    cmd = ["doubletake", "-target", ip, *ARGS]
+    if not paired(dev):
+        subprocess.Popen(["alacritty", "--title", f"Mirror to {name}", "-e", "bash", "-c",
+                          'echo "Type the code shown on the TV. Closing this window stops mirroring."; "$@"; '
+                          'read -rsn1 -p "Stopped. Press any key to close."', "mirror", *cmd], start_new_session=True)
+        return
+    with open(LOG, "w") as log:
+        p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
+    time.sleep(6)
+    if p.poll() is None:
+        say(f"Mirroring to {name}", "Pick Mirror again to stop.")
+    else:
+        say("Mirroring failed", f"Details in {LOG}")
+
+
+main()

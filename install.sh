@@ -108,6 +108,8 @@ summary() {
   id -nG "$USER" | grep -qw docker && ok "$USER in docker group" \
     || miss "$USER not in docker group (re-run install.sh, then log out/in)"
   systemctl is-active --quiet docker.service && ok "docker running" || miss "docker.service not running"
+  grep -q "udp 60000:60010" /etc/ufw/user.rules 2>/dev/null && ok "firewall allows screen mirroring" \
+    || miss "firewall blocks screen mirroring (re-run install.sh)"
   if command -v mkcert >/dev/null && [[ -f "$(mkcert -CAROOT)/rootCA.pem" ]]; then ok "mkcert CA installed"
   else miss "mkcert CA not installed (mkcert -install)"; fi
 
@@ -227,6 +229,10 @@ if (( DO_SVCS )); then
     sudo ufw default deny incoming >/dev/null
     sudo ufw default allow outgoing >/dev/null
     sudo ufw --force enable >/dev/null && echo "  ufw on"
+  fi
+  # screen mirroring (~/.local/bin/mirror): the TV answers on these ports
+  if command -v ufw >/dev/null && ! grep -q "udp 60000:60010" /etc/ufw/user.rules 2>/dev/null; then
+    sudo ufw allow from 192.168.0.0/16 to any port 60000:60010 proto udp >/dev/null && echo "  ufw: allowed screen mirroring"
   fi
 
   if [[ -d "$DOT/system" ]]; then

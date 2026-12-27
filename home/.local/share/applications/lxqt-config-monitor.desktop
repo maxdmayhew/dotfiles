@@ -1,0 +1,12 @@
+# Overrides /usr/share/applications/lxqt-config-monitor.desktop, which has
+# OnlyShowIn=LXQt and so never shows up in rofi under i3.
+[Desktop Entry]
+Type=Application
+Name=Monitors
+GenericName=Display Settings
+Comment=Arrange monitors, resolution and position
+TryExec=lxqt-config-monitor
+Exec=lxqt-config-monitor
+Icon=preferences-desktop-display
+Categories=Settings;HardwareSettings;
+Keywords=monitor;display;screen;resolution;external;

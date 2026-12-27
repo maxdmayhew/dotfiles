@@ -3,3 +3,4 @@ yay-bin
 ddev-bin
 1password
 slack-desktop
+doubletake-bin

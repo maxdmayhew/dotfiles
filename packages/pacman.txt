@@ -51,6 +51,7 @@ xf86-input-libinput
 i3-wm
 polybar
 xorg-xrandr
+lxqt-config
 xorg-setxkbmap
 i3lock
 xss-lock
@@ -114,6 +115,7 @@ smartmontools
 xdg-utils
 firefox
 chromium
+gst-plugin-va
 
 # --- apps ---
 zed

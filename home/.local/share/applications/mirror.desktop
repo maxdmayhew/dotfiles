@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Mirror
+GenericName=Screen Mirroring
+Comment=Show this screen on a TV over AirPlay (pick it again to stop)
+Exec=sh -c "exec \\$HOME/.local/bin/mirror"
+Icon=video-display
+Terminal=false
+Categories=AudioVideo;
+Keywords=cast;tv;roku;airplay;wireless;
