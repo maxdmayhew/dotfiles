@@ -249,3 +249,6 @@ and the i3 config backup. Times are local (EST).
 ### 46. Monitors in the launcher (Dec 27)
 - Alt+Space, then type `monitor` or `display`. Opens `lxqt-config-monitor` (used since Dec 22), which its own launcher entry hides outside LXQt.
 - Added `lxqt-config` to `packages/pacman.txt`.
+
+### 47. One Wi-Fi icon (Dec 27)
+- Removed polybar's own Wi-Fi module: it duplicated the `nm-applet` icon and couldn't be clicked.
