@@ -2,6 +2,10 @@
 
 My Arch + i3 laptop setup: configs, packages, and one script to rebuild it.
 
+![Arch + i3 desktop with a terminal showing fastfetch](images/screenshot.png)
+
+
+
 ## New laptop, start to finish
 
 1. Boot the Arch ISO and run `archinstall`. Pick the **i3** desktop profile,
