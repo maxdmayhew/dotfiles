@@ -255,3 +255,8 @@ and the i3 config backup. Times are local (EST).
 
 ### 48. Godot and ares (Dec 29)
 - Added `godot` (game engine) and `ares-emu` (multi-system emulator) to `packages/pacman.txt`. Both had been installed by hand.
+
+### 49. Screen recording (Dec 29)
+- **Alt+Y** starts recording the full screen, Alt+Y again stops. Saves an MP4 to `~/Pictures/Videos`, with desktop sound but no microphone (`sysmenu record`).
+- Also in the menu: Alt+Space, then type `record` (full screen or a region), or Trigger > Record.
+- Added `ffmpeg` and `slop` to `packages/pacman.txt`: they were only here because other packages pulled them in.

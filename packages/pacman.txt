@@ -57,6 +57,8 @@ i3lock
 xss-lock
 rofi
 maim
+slop
+ffmpeg
 xdotool
 dunst
 libnotify

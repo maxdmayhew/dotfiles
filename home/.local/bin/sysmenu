@@ -7,10 +7,13 @@
 #   sysmenu            main menu
 #   sysmenu keys       keybinding cheatsheet (Super+K)
 #   sysmenu shot full|region   screenshot without the menu (Alt+T, Alt+Shift+T)
+#   sysmenu record [region]    start a screen recording, or stop the running one (Alt+Y)
 set -u
 
 TERM_CMD="alacritty"
 SHOTS="$HOME/Pictures/Screenshots"
+VIDEOS="$HOME/Pictures/Videos"
+REC="${XDG_RUNTIME_DIR:-/tmp}/sysmenu-record"   # .lock is held while recording, .pid is ffmpeg
 WALLS="$HOME/Pictures/Wallpapers"
 STATE="$HOME/.local/state/sysmenu"
 DOT="$HOME/code/dotfiles"
@@ -28,6 +31,7 @@ declare -A GLYPH=(
   [file]=$'\uf15c'     [image]=$'\uf03e'    [palette]=$'\uf53f'  [terminal]=$'\uf120'
   [search]=$'\uf002'   [code]=$'\uf121'     [folder]=$'\uf07b'   [lock]=$'\uf023'
   [moon]=$'\uf186'     [logout]=$'\uf08b'   [reboot]=$'\uf01e'   [power]=$'\uf011'
+  [video]=$'\uf03d'    [stop]=$'\uf04d'
   [yes]=$'\uf00c'      [no]=$'\uf00d'
 )
 
@@ -98,6 +102,7 @@ keylist() {
       -e 's#\t~/.local/bin/sysmenu keys$#\tthis cheatsheet#' \
       -e 's#\t~/.local/bin/sysmenu shot full$#\tscreenshot: full screen#' \
       -e 's#\t~/.local/bin/sysmenu shot region$#\tscreenshot: drag a region#' \
+      -e 's#\t~/.local/bin/sysmenu record$#\tscreen recording: start / stop#' \
       -e 's#\t~/.local/bin/sysmenu$#\tsystem menu#' \
       -e 's#\trofi -show drun$#\tapp launcher#' \
       -e 's#\tfolio$#\tfile manager#' \
@@ -158,6 +163,57 @@ capture() {   # optional $1: a menu label, to skip the menu
   notify -i "$f" "Screenshot saved" "${f/#$HOME/~} (also copied to clipboard)"
 }
 
+recording() { ! flock -n "$REC.lock" true; }
+
+# record [region]: records until it's called again. Desktop sound, no microphone.
+record() {
+  need ffmpeg ffmpeg || return 0
+  exec 9>"$REC.lock"
+  if ! flock -n 9; then                             # already recording: stop it
+    [[ -s $REC.pid ]] && kill "$(<"$REC.pid")" 2>/dev/null
+    return 0
+  fi
+  : > "$REC.pid"
+  local f area=() geo rc w h x y
+  if [[ ${1:-} == region ]]; then
+    need slop slop || return 0
+    sleep 0.2
+    geo=$(slop -f '%w %h %x %y' 9>&-) || return 0   # cancelled
+    read -r w h x y <<<"$geo"
+    (( w >= 16 && h >= 16 )) || { notify "Recording cancelled" "Drag a larger region"; return 0; }
+    area=(-video_size "${w}x$h" -grab_x "$x" -grab_y "$y")
+  fi
+  mkdir -p "$VIDEOS"
+  f="$VIDEOS/$(date +%F_%H-%M-%S).mp4"
+  notify -t 1000 "Recording…" "Alt+Y to stop"
+  sleep 1.4                                         # keep that message out of the video
+  # hybrid_fragmented: the file stays playable even if the laptop dies mid-recording
+  # crop: H.264 needs an even width and height
+  ffmpeg -nostdin -loglevel error -y \
+    -f x11grab -framerate 30 "${area[@]}" -i "$DISPLAY" \
+    -f pulse -i @DEFAULT_MONITOR@ \
+    -vf "crop=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p \
+    -c:a aac -b:a 160k -movflags +hybrid_fragmented "$f" 2>"$REC.log" 9>&- &
+  echo $! > "$REC.pid"
+  wait $!; rc=$?
+  : > "$REC.pid"
+  if [[ -s $f && ( $rc == 0 || $rc == 255 ) ]]; then   # 255: stopped by our signal
+    notify "Recording saved" "${f/#$HOME/~}"
+  else
+    notify -u critical "Recording failed" "$(tail -n 3 "$REC.log")"
+  fi
+  sleep 1                                           # a held-down Alt+Y must not start a new one
+}
+
+record_menu() {
+  if recording; then record; return 0; fi
+  case $(menu "Record" "screen|Full screen" "region|Region") in
+    "Full screen") record ;;
+    Region)        record region ;;
+    *) return 1 ;;
+  esac
+}
+
 toggle() {
   local wifi bt mute
   wifi=$(nmcli radio wifi)
@@ -176,8 +232,9 @@ toggle() {
 
 trigger() {
   while :; do
-    case $(menu "Trigger" "camera|Capture" "toggle|Toggle") in
+    case $(menu "Trigger" "camera|Capture" "video|Record" "toggle|Toggle") in
       Capture) capture && return 0 ;;
+      Record)  record_menu && return 0 ;;
       Toggle)  toggle  && return 0 ;;
       *) return 1 ;;
     esac
@@ -271,10 +328,11 @@ MAIN=("apps|Apps" "learn|Learn" "trigger|Trigger" "style|Style" "setup|Setup"
 # this rofi has closed.
 main_rows() {
   if [[ -n ${1:-} ]]; then printf '%s\n' "$1" > "$SYSMENU_PICK"; return; fi
-  local item
+  local item rec=("video|Record screen" "region|Record region")
+  recording && rec=("stop|Stop recording")
   printf '\0markup-rows\x1ftrue\n\0no-custom\x1ftrue\n'
-  # the power actions sit below the visible rows, so typing "shut down" finds them
-  for item in "${MAIN[@]}" "${POWER[@]}"; do
+  # recording and power sit below the visible rows, so typing "record" or "shut down" finds them
+  for item in "${MAIN[@]}" "${rec[@]}" "${POWER[@]}"; do
     printf '%s\0display\x1f%s    %s\n' "${item#*|}" "${GLYPH[${item%%|*}]}" "${item#*|}"
   done
 }
@@ -300,6 +358,7 @@ case ${1:-} in
       *)      echo "usage: sysmenu shot full|region" >&2; exit 2 ;;
     esac
     exit ;;
+  record)   record "${2:-}"; exit ;;
   rows)     main_rows "${2:-}"; exit ;;   # called by rofi, see main_menu
 esac
 
@@ -322,6 +381,8 @@ while :; do
     Update)  update      && exit ;;
     About)   term "fastfetch"; exit ;;
     System)  system_menu && exit ;;
+    "Record screen"|"Stop recording") record; exit ;;
+    "Record region") record region; exit ;;
     Lock|Suspend|"Log out"|Reboot|"Shut down") power "$pick"; exit ;;
     *) exit 0 ;;
   esac

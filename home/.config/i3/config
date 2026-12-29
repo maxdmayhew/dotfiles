@@ -224,6 +224,8 @@ bindsym Mod4+k exec --no-startup-id ~/.local/bin/sysmenu keys
 bindsym $mod+t exec --no-startup-id ~/.local/bin/sysmenu shot full
 # --release: the region select can't grab the keyboard while the key is held
 bindsym --release $mod+Shift+t exec --no-startup-id ~/.local/bin/sysmenu shot region
+# screen recording: start, press again to stop (saved to ~/Pictures/Videos)
+bindsym $mod+y exec --no-startup-id ~/.local/bin/sysmenu record
 # app launcher: rofi (wofi-style, ~/.config/rofi/config.rasi)
 bindsym $mod+d exec --no-startup-id rofi -show drun
 
