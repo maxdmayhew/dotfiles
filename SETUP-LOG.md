@@ -252,3 +252,6 @@ and the i3 config backup. Times are local (EST).
 
 ### 47. One Wi-Fi icon (Dec 27)
 - Removed polybar's own Wi-Fi module: it duplicated the `nm-applet` icon and couldn't be clicked.
+
+### 48. Godot and ares (Dec 29)
+- Added `godot` (game engine) and `ares-emu` (multi-system emulator) to `packages/pacman.txt`. Both had been installed by hand.

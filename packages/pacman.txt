@@ -120,6 +120,8 @@ gst-plugin-va
 # --- apps ---
 zed
 discord
+godot
+ares-emu
 
 # --- dev: containers + local HTTPS (ddev itself is in aur.txt) ---
 docker
