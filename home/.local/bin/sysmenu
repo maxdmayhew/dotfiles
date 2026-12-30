@@ -104,6 +104,15 @@ keylist() {
       -e 's#\t~/.local/bin/sysmenu shot region$#\tscreenshot: drag a region#' \
       -e 's#\t~/.local/bin/sysmenu record$#\tscreen recording: start / stop#' \
       -e 's#\t~/.local/bin/sysmenu$#\tsystem menu#' \
+      -e 's#\t~/.local/bin/i3-layout pick$#\twindow layout picker#' \
+      -e 's#\t~/.local/bin/i3-layout swap$#\tput this window in the main spot#' \
+      -e 's#\t~/.local/bin/i3-layout set 0$#\twindow layout: manual (stock i3)#' \
+      -e 's#\t~/.local/bin/i3-layout set 1$#\twindow layout: 70 / 30#' \
+      -e 's#\t~/.local/bin/i3-layout set 2$#\twindow layout: 50 / 50#' \
+      -e 's#\t~/.local/bin/i3-layout set 3$#\twindow layout: thirds#' \
+      -e 's#\t~/.local/bin/i3-layout set 4$#\twindow layout: half + stack#' \
+      -e 's#\t~/.local/bin/i3-layout set 5$#\twindow layout: grid#' \
+      -e 's#\t~/.local/bin/i3-layout set 6$#\twindow layout: center focus#' \
       -e 's#\trofi -show drun$#\tapp launcher#' \
       -e 's#\tfolio$#\tfile manager#' \
       -e "s#\tsh -c 'command -v alacritty.*#\tterminal#" \
@@ -123,7 +132,7 @@ keylist() {
       -e 's#\tfocus parent$#\tfocus the parent container#' \
       -e 's#\treload$#\treload i3 config#' \
       -e 's#\trestart$#\trestart i3 (keeps your windows)#' \
-      -e 's#\tmove (left|right|up|down)$#\tmove window \1#' \
+      -e 's#\t(~/.local/bin/i3-layout )?move (left|right|up|down)$#\tmove window \2#' \
       -e 's#\tkill$#\tclose window#' \
       -e 's#\tfocus mode_toggle#\tswitch focus between tiled and floating#'
 }

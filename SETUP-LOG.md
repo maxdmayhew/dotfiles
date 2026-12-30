@@ -260,3 +260,10 @@ and the i3 config backup. Times are local (EST).
 - **Alt+Y** starts recording the full screen, Alt+Y again stops. Saves an MP4 to `~/Pictures/Videos`, with desktop sound but no microphone (`sysmenu record`).
 - Also in the menu: Alt+Space, then type `record` (full screen or a region), or Trigger > Record.
 - Added `ffmpeg` and `slop` to `packages/pacman.txt`: they were only here because other packages pulled them in.
+
+### 50. Window layouts (Dec 29)
+- New windows place themselves: the first is full width, the second takes the right 30%, more stack on the right, and from the fourth side window on they become tabs. Each workspace remembers its own layout until logout.
+- **Super+L** shows the six layouts as pictures (1-6 picks). **Super+1..6** switches directly, **Super+0** is manual (stock i3), **Super+Enter** puts the focused window in the main spot.
+- First version flashed: windows were drawn at wrong sizes on the way. i3 redraws whenever a container runs empty, so the script now reuses containers and trades windows between them.
+- Alt+Shift+arrows / J K L ; go through `i3-layout move`: with plain i3 moves, a window with nowhere to go flickered (moved out, then put back).
+- `~/.local/bin/i3-layout` (plain Python, no new packages), look in `~/.config/rofi/layout.rasi`. Started from the i3 config; the default is `DEFAULT` at the top of the script.

@@ -1,0 +1,504 @@
+#!/usr/bin/env python3
+"""Automatic window layouts for i3, with a visual picker. Standard library only.
+
+  i3-layout pick      show the picker (Super+L); 1-6 pick, 0 = manual, Esc closes
+  i3-layout set N     use layout N on this workspace (Super+1..6; 0 = manual)
+  i3-layout swap      put the focused window in the main spot (Super+Enter)
+  i3-layout move DIR  trade places with the window that way (Alt+Shift+arrows)
+  i3-layout daemon    the background part, started from the i3 config
+
+Each workspace remembers its own layout and starts with DEFAULT. "Manual" leaves
+the workspace alone, like stock i3. Floating windows are never touched.
+"""
+import fcntl, json, os, socket, struct, subprocess, sys, time
+
+DEFAULT = 1
+NAMES = {1: "70 / 30", 2: "50 / 50", 3: "Thirds", 4: "Half + stack", 5: "Grid", 6: "Center focus"}
+MAX_STACK = 3          # more side windows than this become tabs
+TMP_WS = "layout-tmp"  # only exists in the middle of a rearrange, never shown
+
+DEBUG = "I3_LAYOUT_DEBUG" in os.environ
+RUN = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+# one state per X display, so a test i3 doesn't mix with the real one
+STATE = f"{RUN}/i3-layout{os.environ.get('DISPLAY', '').replace('/', '_')}"
+
+
+# --- the layouts ---------------------------------------------------------------
+# A shape is a window (its place in the order, 0 = main) or a list
+# ["H"|"V"|"T", child, ...]: side by side, on top of each other, tabbed.
+
+def stack(items, tabs=False):
+    if len(items) == 1:
+        return items[0]
+    return ["T" if tabs or len(items) > MAX_STACK else "V", *items]
+
+
+def shape(layout, n):
+    """-> (shape, [(window, width %), ...]) for n windows"""
+    r = list(range(n))
+    if n == 1:
+        return 0, []
+    if layout == 1:
+        return ["H", 0, stack(r[1:])], [(0, 70), (1, 30)]
+    if layout == 2:    # always two halves: extra windows are tabs on the right
+        return ["H", 0, stack(r[1:], tabs=True)], [(0, 50), (1, 50)]
+    if layout == 3 and n > 2:
+        return ["H", 0, 1, stack(r[2:])], [(0, 33), (1, 33), (2, 33)]
+    if layout == 5 and n > 2:
+        return ["H", stack(r[0::2]), stack(r[1::2])], [(0, 50), (1, 50)]
+    if layout == 6:
+        if n == 2:
+            return ["H", 1, 0], [(1, 20), (0, 80)]
+        return ["H", 1, 0, stack(r[2:])], [(1, 20), (0, 60), (2, 20)]
+    return ["H", 0, stack(r[1:])], [(0, 50), (1, 50)]
+
+
+def leaves(s):
+    return [x for c in s[1:] for x in leaves(c)] if isinstance(s, list) else [s]
+
+
+def fill(s, order):
+    return [s[0], *(fill(c, order) for c in s[1:])] if isinstance(s, list) else order[s]
+
+
+def outline(s):
+    return [s[0], *(outline(c) for c in s[1:])] if isinstance(s, list) else 0
+
+
+# --- talking to i3 -------------------------------------------------------------
+class I3:
+    MAGIC = b"i3-ipc"
+
+    def __init__(self):
+        path = os.environ.get("I3SOCK") or subprocess.check_output(["i3", "--get-socketpath"], text=True).strip()
+        self.s = socket.socket(socket.AF_UNIX)
+        self.s.connect(path)
+
+    def send(self, kind, payload=""):
+        b = payload.encode()
+        self.s.sendall(self.MAGIC + struct.pack("=II", len(b), kind) + b)
+
+    def _read(self, n):
+        buf = b""
+        while len(buf) < n:
+            part = self.s.recv(n - len(buf))
+            if not part:
+                raise EOFError
+            buf += part
+        return buf
+
+    def recv(self):
+        n, kind = struct.unpack("=II", self._read(14)[6:])
+        return kind, json.loads(self._read(n))
+
+    def ask(self, kind, payload=""):
+        self.send(kind, payload)
+        return self.recv()[1]
+
+
+def workspaces(tree):
+    for out in tree["nodes"]:
+        for area in out["nodes"]:
+            for ws in area["nodes"]:
+                if ws["type"] == "workspace" and not ws["name"].startswith("__"):
+                    yield ws
+
+
+def actual(con):
+    """The tiled windows of a container as a shape of con ids (None if empty)."""
+    if not con["nodes"]:
+        return None if con["type"] == "workspace" else con["id"]
+    kids = [k for k in map(actual, con["nodes"]) if k is not None]
+    kind = {"splith": "H", "splitv": "V"}.get(con["layout"], "T")
+    if len(kids) == 1 and kind != "T":
+        return kids[0]
+    return [kind, *kids]
+
+
+def went_vertical(now, moved):
+    """Moved off the top or bottom of the layout (it just goes back), as opposed
+    to the main window being moved sideways into the stack."""
+    return now[0] == "V" and moved in now and (len(now) == 3 or any(isinstance(c, list) for c in now))
+
+
+def off_edge(now, moved, want):
+    """Pushed against the screen edge its column is already at."""
+    def at(i):
+        return moved == want[i] or isinstance(want[i], list) and moved in want[i]
+    return now[0] == "H" and (now[-1] == moved and at(-1) or now[1] == moved and at(1))
+
+
+def neighbour(want, w, way):
+    """The window to trade places with when w moves that way, or None."""
+    cols = [c if isinstance(c, list) else ["V", c] for c in (want[1:] if isinstance(want, list) else [want])]
+    j = next(i for i, c in enumerate(cols) if w in c)
+    k = cols[j].index(w)                     # 1 = first; 0 is the kind of column
+    step = 1 if way in ("right", "down") else -1
+    if (way in ("left", "right")) == (cols[j][0] == "T"):     # along the stack, or through the tabs
+        if 0 < k + step < len(cols[j]):
+            return cols[j][k + step]
+    if way in ("up", "down") or not 0 <= j + step < len(cols):
+        return None
+    return cols[j + step][min(k, len(cols[j + step]) - 1)]
+
+
+def depths(con, d=0):
+    for c in con["nodes"]:
+        if c["nodes"]:
+            yield from depths(c, d + 1)
+        else:
+            yield c["id"], d
+
+
+def walk(con):
+    yield con
+    for c in con["nodes"] + con["floating_nodes"]:
+        yield from walk(c)
+
+
+class Daemon:
+    def __init__(self):
+        self.cmd, self.events = I3(), I3()
+        self.hidden = set()  # rearranged while not on screen: widths need a check when shown
+        self.order = {}     # workspace name -> window ids, main first
+        try:
+            with open(STATE + ".json") as f:
+                self.layout = {k: int(v) for k, v in json.load(f).items()}
+        except (OSError, ValueError):
+            self.layout = {}
+
+    def save(self):
+        tmp = STATE + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(self.layout, f)
+        os.replace(tmp, STATE + ".json")
+
+    def run(self):
+        for ws in workspaces(self.cmd.ask(4)):     # leave what's already open alone
+            s = actual(ws)
+            self.order[ws["name"]] = [] if s is None else leaves(s)
+        self.events.ask(2, '["window","workspace","tick","shutdown"]')
+        while True:
+            kind, ev = self.events.recv()
+            kind &= 0x7FFFFFFF
+            if kind == 6:
+                return
+            if kind == 7 and ev.get("payload", "").startswith("i3-layout "):
+                _, what, *arg = ev["payload"].split()
+                self.sync(what=what, arg=arg)
+            elif kind == 0 and ev["change"] == "focus":
+                if (ev["current"] or {}).get("name") in self.hidden:
+                    self.sync()
+            elif kind == 3 and ev["change"] in ("new", "close", "move", "floating", "fullscreen_mode"):
+                self.sync(moved=ev["container"]["id"] if ev["change"] == "move" else None)
+
+    def sync(self, moved=None, what=None, arg=()):
+        tree = self.cmd.ask(4)
+        focus = next((c for c in walk(tree) if c["focused"]), None)
+        seen = {}
+        # manual workspaces, floating windows and so on: a normal i3 move
+        after_move = f"move {arg[0]}" if what == "move" else None
+        for ws in workspaces(tree):
+            name, now = ws["name"], actual(ws)
+            ids = [] if now is None else leaves(now)
+            here = focus is not None and any(c["id"] == focus["id"] for c in walk(ws))
+            old = self.order.get(name, [])
+            order = [i for i in old if i in ids] + [i for i in ids if i not in old]
+            force = False
+            if here and what == "set" and arg and arg[0] in list("0123456"):
+                self.layout[name] = int(arg[0])
+                self.save()
+                force = True
+            layout = self.layout.get(name, DEFAULT)
+            if layout == 0 or not ids:
+                seen[name] = ids
+                continue
+            want, widths = shape(layout, len(ids))
+            # would the next window join the last column? then keep that one in a container
+            after = shape(layout, len(ids) + 1)[0][-1]
+            grow = len(ids) > 1 and isinstance(after, list) and leaves(want)[-1] in after
+            loose = grow and any(c["id"] == order[leaves(want)[-1]] for c in ws["nodes"])
+            if here and what == "swap" and focus["id"] in order and len(order) > 1:
+                i = order.index(focus["id"]) or 1
+                order[0], order[i] = order[i], order[0]
+                force = True
+            elif here and what == "move" and focus["id"] in order and not any(
+                    c["fullscreen_mode"] for c in walk(ws) if c["type"] != "workspace"):
+                other = neighbour(fill(want, order), focus["id"], arg[0])
+                if other:
+                    i, j = order.index(focus["id"]), order.index(other)
+                    order[i], order[j] = order[j], order[i]
+                    force, after_move = True, None
+                elif self.monitor(ws, arg[0]):
+                    after_move = f"[con_id={focus['id']}] move container to output {arg[0]}; [con_id={focus['id']}] focus"
+                else:
+                    after_move = None          # nothing there: leave the screen alone
+            elif moved in ids and set(old) == set(ids):
+                if outline(now) == outline(want):  # traded places inside the layout
+                    new = [i for _, i in sorted(zip(leaves(want), leaves(now)))]
+                    if new == order and loose and moved == leaves(now)[-1]:   # alone in the last column, stepped out
+                        i, j = leaves(want)[-2:]
+                        new[i], new[j] = new[j], new[i]
+                    force, order = new != order, new
+                elif not (went_vertical(now, moved) or off_edge(now, moved, fill(want, order))):  # moved sideways out of its spot: trade with main
+                    i = order.index(moved) or 1
+                    order[0], order[i] = order[i], order[0]
+            seen[name] = order
+            if any(c["fullscreen_mode"] for c in walk(ws) if c["type"] != "workspace"):
+                continue                           # tidied when fullscreen ends
+            widths = [(order[i], w) for i, w in widths]
+            # your own resizes stay until a window opens, closes or moves
+            if set(old) != set(ids) or moved in ids or (here and name in self.hidden):
+                force = force or not self.fits(ws, widths)
+            if here:
+                self.hidden.discard(name)
+            if force or loose or now != fill(want, order):
+                if not here:
+                    self.hidden.add(name)
+                self.arrange(ws, now, fill(want, order), widths, grow,
+                             focus["id"] if here else None)
+        self.order = seen
+        if after_move:
+            self.cmd.ask(0, after_move)
+
+    def monitor(self, ws, way):
+        """Is there another monitor that way?"""
+        axis, size = ("x", "width") if way in ("left", "right") else ("y", "height")
+        here = next((o["rect"] for o in self.cmd.ask(3) if o["current_workspace"] == ws["name"]), None)
+        for o in self.cmd.ask(3) if here else []:
+            r = o["rect"]
+            if o["active"] and (r[axis] >= here[axis] + here[size] if way in ("right", "down")
+                                else r[axis] + r[size] <= here[axis]):
+                return True
+        return False
+
+    @staticmethod
+    def fits(ws, widths):
+        real = {c["id"]: 100 * c["rect"]["width"] / ws["rect"]["width"] for c in walk(ws)}
+        return all(abs(real[i] - w) < 2.5 for i, w in widths)
+
+    def arrange(self, ws, now, want, widths, grow, focus):
+        """Everything goes out as one command list, so i3 draws only the result."""
+        c = self.reshape(ws, want, grow)
+        if c is None:
+            c = self.rebuild(ws, want, grow)
+        # each resize also nudges the other columns, so repeat until it settles
+        for _ in range(1 if len(widths) < 3 else 6):
+            c += [f"[con_id={i}] resize set width {w} ppt" for i, w in widths]
+        if focus:
+            c.append(f"[con_id={focus}] focus")
+        bad = [r for r in self.cmd.ask(0, "; ".join(c)) if not r["success"]]
+        if DEBUG:
+            print("arrange:", len(c), "commands, failed:", bad, file=sys.stderr, flush=True)
+
+    @staticmethod
+    def reshape(ws, want, grow):
+        """Commands to get from the current columns to the wanted ones, or None.
+
+        i3 redraws on the spot when a container runs empty, which looks like a
+        flash. So containers are reused and never emptied: one with a single
+        window in it looks just like the window. First every column gets the right
+        windows, then swaps put them in order."""
+        kids = ws["nodes"]
+        if ws["layout"] != "splith" or any(g["nodes"] for k in kids for g in k["nodes"]):
+            return None
+        parts = want[1:] if isinstance(want, list) else [want]
+        cols = [p[1:] if isinstance(p, list) else [p] for p in parts]
+        tabbed = [isinstance(p, list) and p[0] == "T" for p in parts]
+        last = len(cols) - 1
+        layouts = {k["id"]: k["layout"] for k in kids if k["nodes"]}
+        boxes = {k["id"]: [g["id"] for g in k["nodes"]] for k in kids if k["nodes"]}
+        top = [k["id"] for k in kids]            # what sits directly in the workspace
+        if len(boxes) > len(cols):
+            return None
+        c = []
+
+        def swap(x, y):
+            c.append(f"[con_id={x}] swap container with con_id {y}")
+            for g in (top, *boxes.values()):
+                g[:] = [y if i == x else x if i == y else i for i in g]
+
+        def put(w, x):                           # move w to right after the window x
+            c.extend([f"[con_id={x}] mark --replace _layout", f"[con_id={w}] move container to mark _layout"])
+            groups = [top, *boxes.values()]
+            next(g for g in groups if w in g).remove(w)
+            g = next(g for g in groups if x in g)
+            g.insert(g.index(x) + 1, w)
+
+        def sort(g, goal):                       # trade places until goal's items are in goal's order
+            for i, x in zip(sorted(g.index(x) for x in goal), goal):
+                if g[i] != x:
+                    swap(g[i], x)
+
+        # stacks get the existing containers first; each keeps one window that's already in it
+        box_of = dict(zip(sorted(range(len(cols)), key=lambda j: (len(cols[j]) == 1, -j)), boxes))
+        for j, b in box_of.items():
+            if not set(boxes[b]) & set(cols[j]):
+                swap(boxes[b][0], cols[j][0])
+        # the other columns start out as single windows, directly in the workspace
+        plain = [j for j in range(len(cols)) if j not in box_of]
+        for j in plain:
+            w = cols[j][0]
+            if w in top:
+                continue
+            beside = next((i for i in top if i not in boxes), None)
+            if beside:
+                put(w, beside)
+                continue
+            if len(boxes[top[0]]) < 2:           # only containers: step out of the leftmost
+                swap(top[0], next(b for b in top if len(boxes[b]) > 1))
+            left = boxes[top[0]]
+            if w not in left:
+                own = cols[next(k for k, b in box_of.items() if b == top[0])]
+                swap(next((i for i in left if i not in own), left[0]), w)
+            if layouts[top[0]] != "splitv":      # among tabs, "left" is just the next tab
+                c.append(f"[con_id={left[0]}] layout splitv")
+                layouts[top[0]] = "splitv"
+            c.append(f"[con_id={w}] move left")
+            left.remove(w)
+            top.insert(0, w)
+        for j, b in box_of.items():
+            for w in cols[j]:
+                if w not in boxes[b]:
+                    put(w, boxes[b][-1])
+        sort(top, [box_of.get(j, cols[j][0]) for j in range(len(cols))])
+        for j in plain:
+            if len(cols[j]) > 1 or (grow and j == last):
+                c.append(f"[con_id={cols[j][0]}] split v")
+                box_of[j], layouts[j] = j, "splitv"
+                top[top.index(cols[j][0])] = j
+                boxes[j] = [cols[j][0]]
+                for x, w in zip(cols[j], cols[j][1:]):
+                    put(w, x)
+        for j, b in box_of.items():
+            sort(boxes[b], cols[j])
+            layout = "tabbed" if tabbed[j] else "splitv"
+            if layouts[b] != layout:
+                c.append(f"[con_id={cols[j][0]}] layout {layout}")
+        return c + ["unmark _layout"] if c else c
+
+    def rebuild(self, ws, want, grow):
+        """From scratch, for anything reshape can't handle (like nested splits)."""
+        c = []
+        ids = leaves(want) if isinstance(want, list) else [want]
+        depth = dict(depths(ws))
+        base = min(ids, key=depth.get)
+        if depth[base] or ws["layout"] != "splith":    # rebuild from an empty workspace
+            name = ws["name"].replace("\\", "\\\\").replace('"', '\\"')
+            c += [f"[con_id={i}] move container to workspace {TMP_WS}" for i in ids]
+            c.append(f"[con_id={ws['id']}] layout splith")
+            c.append(f'[con_id={ids[0]}] move container to workspace "{name}"')
+            base = ids[0]
+        c += self.chain([base] + [i for i in ids if i != base]) + self.chain(ids)
+        for part in want[1:] if isinstance(want, list) else []:
+            if isinstance(part, list):
+                c.append(f"[con_id={part[1]}] split v")
+                c += self.chain(part[1:])
+                if part[0] == "T":
+                    c.append(f"[con_id={part[1]}] layout tabbed")
+        if grow and not isinstance(want[-1], list):
+            c.append(f"[con_id={want[-1]}] split v")
+        return c + ["unmark _layout"]
+
+    @staticmethod
+    def chain(ids):
+        """Line the windows up right after each other, next to the first one."""
+        out = []
+        for a, b in zip(ids, ids[1:]):
+            out += [f"[con_id={a}] mark --replace _layout", f"[con_id={b}] move container to mark _layout"]
+        return out
+
+
+def daemon():
+    lock = open(STATE + ".lock", "w")
+    for _ in range(30):     # on an i3 restart the old one needs a moment to go
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            break
+        except OSError:
+            time.sleep(0.1)
+    else:
+        return              # already running
+    try:
+        Daemon().run()
+    except (EOFError, ConnectionError):
+        pass                # i3 went away
+
+
+# --- commands ------------------------------------------------------------------
+def tell(msg):
+    with open(STATE + ".lock", "a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            running = False
+        except OSError:
+            running = True
+    if not running:
+        subprocess.Popen([os.path.realpath(__file__), "daemon"], start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(0.4)
+    I3().ask(10, "i3-layout " + msg)
+
+
+THUMBS = {     # x, y, width, height in %; main window first
+    1: [(0, 0, 70, 100), (70, 0, 30, 100)],
+    2: [(0, 0, 50, 100), (50, 0, 50, 100)],
+    3: [(0, 0, 33.3, 100), (33.3, 0, 33.4, 100), (66.7, 0, 33.3, 100)],
+    4: [(0, 0, 50, 100), (50, 0, 50, 50), (50, 50, 50, 50)],
+    5: [(0, 0, 50, 50), (50, 0, 50, 50), (0, 50, 50, 50), (50, 50, 50, 50)],
+    6: [(20, 0, 60, 100), (0, 0, 20, 100), (80, 0, 20, 100)],
+}
+
+
+def thumb(n, current):
+    main, side = ("#4a86c8", "#35608f") if current else ("#7a7a7a", "#5a5a5a")
+    path = f"{RUN}/i3-layout-{n}{'-on' if current else ''}.svg"
+    rects = "".join(
+        f'<rect x="{x * 2 + 2}" y="{y * 1.12 + 2}" width="{w * 2 - 4}" height="{h * 1.12 - 4}" fill="{side if i else main}"/>'
+        for i, (x, y, w, h) in enumerate(THUMBS[n]))
+    with open(path, "w") as f:
+        f.write(f'<svg xmlns="http://www.w3.org/2000/svg" width="200" height="112" viewBox="0 0 200 112">{rects}</svg>')
+    return path
+
+
+def pick():
+    try:
+        with open(STATE + ".json") as f:
+            layouts = json.load(f)
+    except (OSError, ValueError):
+        layouts = {}
+    ws = next((w["name"] for w in I3().ask(1) if w["focused"]), "")
+    now = int(layouts.get(ws, DEFAULT))
+    rows = "".join(
+        f"<span background='{'#4a86c8' if n == now else '#3a3a3a'}' foreground='#ffffff'> {n} </span> {name}"
+        f"\0icon\x1f{thumb(n, n == now)}\n" for n, name in NAMES.items())
+    keys = [a for n in NAMES for a in (f"-kb-select-{n}", str(n))]
+    r = subprocess.run(
+        ["rofi", "-dmenu", "-markup-rows", "-no-custom", "-format", "i", "-show-icons",
+         "-theme", os.path.expanduser("~/.config/rofi/layout.rasi"),
+         "-selected-row", str(max(now, 1) - 1), "-kb-custom-1", "0", "-kb-cancel", "Escape,Super+l", *keys,
+         "-mesg", "1-6 pick   arrows + Enter   0 manual" + (" (on)" if now == 0 else "") + "   Esc close"],
+        input=rows, stdout=subprocess.PIPE, text=True)
+    if r.returncode == 10:
+        tell("set 0")
+    elif r.returncode == 0 and r.stdout.strip().isdigit():
+        tell(f"set {int(r.stdout) + 1}")
+
+
+def main():
+    a = sys.argv[1:]
+    if a == ["daemon"]:
+        daemon()
+    elif a == ["pick"]:
+        pick()
+    elif a == ["swap"]:
+        tell("swap")
+    elif len(a) == 2 and a[0] == "move" and a[1] in ("left", "right", "up", "down"):
+        tell(f"move {a[1]}")
+    elif len(a) == 2 and a[0] == "set" and a[1] in list("0123456"):
+        tell(f"set {a[1]}")
+    else:
+        sys.exit(__doc__.strip())
+
+
+main()
