@@ -1,0 +1,4 @@
+# Where apps save things. Without this file, apps that ask for the Pictures or
+# Videos folder (like the camera app) get no answer and can't save.
+XDG_PICTURES_DIR="$HOME/Pictures"
+XDG_VIDEOS_DIR="$HOME/Pictures/Videos"

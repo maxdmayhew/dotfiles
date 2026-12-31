@@ -267,3 +267,9 @@ and the i3 config backup. Times are local (EST).
 - First version flashed: windows were drawn at wrong sizes on the way. i3 redraws whenever a container runs empty, so the script now reuses containers and trades windows between them.
 - Alt+Shift+arrows / J K L ; go through `i3-layout move`: with plain i3 moves, a window with nowhere to go flickered (moved out, then put back).
 - `~/.local/bin/i3-layout` (plain Python, no new packages), look in `~/.config/rofi/layout.rasi`. Started from the i3 config; the default is `DEFAULT` at the top of the script.
+
+### 51. Webcam (Dec 30)
+- Added `snapshot` (GNOME's camera app: photos and videos) to `packages/pacman.txt`. Alt+Space, then **Webcam** (renamed from "Camera" in `org.gnome.Snapshot.desktop`).
+- The webcam needs no driver or setup. If the picture is black, slide open the shutter above the screen.
+- `~/.config/user-dirs.dirs` says where Pictures and Videos are. Without it the app fails with "could not take picture". Photos go to `~/Pictures/Camera`, videos to `~/Pictures/Videos/Camera`.
+- Tried and dropped: a launcher entry for `ffplay`. It only shows the picture, it can't take one.

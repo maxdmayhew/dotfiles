@@ -124,6 +124,7 @@ zed
 discord
 godot
 ares-emu
+snapshot
 
 # --- dev: containers + local HTTPS (ddev itself is in aur.txt) ---
 docker
