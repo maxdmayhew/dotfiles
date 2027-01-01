@@ -96,7 +96,7 @@ $SHELL --version
 
 
 # probably would want to zsh stuff later
-# tower/sublime/codekit/1password
+# tower/sublime/codekit
 
 brew install cask
 
