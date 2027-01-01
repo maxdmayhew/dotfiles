@@ -273,3 +273,6 @@ and the i3 config backup. Times are local (EST).
 - The webcam needs no driver or setup. If the picture is black, slide open the shutter above the screen.
 - `~/.config/user-dirs.dirs` says where Pictures and Videos are. Without it the app fails with "could not take picture". Photos go to `~/Pictures/Camera`, videos to `~/Pictures/Videos/Camera`.
 - Tried and dropped: a launcher entry for `ffplay`. It only shows the picture, it can't take one.
+
+### 52. Spotify (Jan 1)
+- Added `spotify` to `packages/aur.txt`. It had been installed by hand. Alt+Space finds it by name, like any app that installs a `.desktop` file.

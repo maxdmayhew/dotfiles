@@ -3,3 +3,4 @@ yay-bin
 ddev-bin
 slack-desktop
 doubletake-bin
+spotify
