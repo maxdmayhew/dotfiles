@@ -7,6 +7,7 @@
 #   sysmenu            main menu
 #   sysmenu keys       keybinding cheatsheet (Super+K)
 #   sysmenu shot full|region   screenshot without the menu (Alt+T, Alt+Shift+T)
+#   sysmenu mute       mute or unmute all sound outputs (mute key)
 #   sysmenu record [region]    start a screen recording, or stop the running one (Alt+Y)
 set -u
 
@@ -223,6 +224,14 @@ record_menu() {
   esac
 }
 
+# The light on the mute key follows the laptop's own speaker, not Bluetooth
+# headphones, so every output is set to the same state.
+toggle_mute() {
+  local state=1 s
+  [[ $(LC_ALL=C pactl get-sink-mute @DEFAULT_SINK@) == *yes ]] && state=0
+  for s in $(pactl list sinks short | cut -f2); do pactl set-sink-mute "$s" "$state"; done
+}
+
 toggle() {
   local wifi bt mute
   wifi=$(nmcli radio wifi)
@@ -234,7 +243,7 @@ toggle() {
       "mute|Mute (now ${mute})") in
     Wi-Fi*)     [[ $wifi == enabled ]] && nmcli radio wifi off || nmcli radio wifi on ;;
     Bluetooth*) [[ $bt == yes ]] && bluetoothctl power off >/dev/null || bluetoothctl power on >/dev/null ;;
-    Mute*)      wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
+    Mute*)      toggle_mute ;;
     *) return 1 ;;
   esac
 }
@@ -281,7 +290,7 @@ setup() {
   case $(menu "Setup" "wifi|Wi-Fi" "bluetooth|Bluetooth" "audio|Audio" \
       "terminal|Shell (zsh)" "code|Dotfiles in Zed") in
     Wi-Fi)     term "nmtui" ;;
-    Bluetooth) term "bluetoothctl" ;;
+    Bluetooth) need blueman-manager blueman && blueman-manager & ;;
     Audio)     term "wpctl status; echo; echo 'Set default output: wpctl set-default <id>'; exec bash" ;;
     Shell*)    edit ~/.zshrc ;;
     Dotfiles*) edit "$DOT" ;;
@@ -368,6 +377,7 @@ case ${1:-} in
     esac
     exit ;;
   record)   record "${2:-}"; exit ;;
+  mute)     toggle_mute; exit ;;
   rows)     main_rows "${2:-}"; exit ;;   # called by rofi, see main_menu
 esac
 

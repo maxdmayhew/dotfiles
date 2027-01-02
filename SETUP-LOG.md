@@ -276,3 +276,14 @@ and the i3 config backup. Times are local (EST).
 
 ### 52. Spotify (Jan 1)
 - Added `spotify` to `packages/aur.txt`. It had been installed by hand. Alt+Space finds it by name, like any app that installs a `.desktop` file.
+
+### 53. Bluetooth icon (Jan 2)
+- Added `blueman` to `packages/pacman.txt`. Its tray icon (`blueman-applet`, started from the i3 config) sits next to the Wi-Fi one: click it to pair, connect and forget devices. Alt+Space > Setup > Bluetooth opens the same window.
+- Removed polybar's own Bluetooth module, which could only turn it on and off.
+
+### 54. Brightness keys, mute light (Jan 2)
+- The brightness keys work, 5% a step. Added `brightnessctl` to `packages/pacman.txt`. The bar shows the current brightness, left of the volume.
+- The mute key's light didn't come on with Bluetooth headphones: it follows the laptop's own speaker, and the key only muted the headphones. The key now mutes every output (`sysmenu mute`).
+
+### 55. Lock after 20 minutes (Jan 2)
+- The screen locks and turns off after 20 idle minutes instead of X's default 10: `system/etc/X11/xorg.conf.d/40-idle.conf`. Takes effect at the next login after `install.sh`.
